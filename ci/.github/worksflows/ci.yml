@@ -1,0 +1,32 @@
+# GitHub Actions CI for BBS-pipeline. Lives at .github/workflows/ci.yml.
+# Kept in ci/ until Kyle moves it there: the agent token can't push workflow files
+# (no "workflow" scope), so the move is a website step (docs/STATUS.md, "CI").
+# scripts/validate_outputs.py is not run: it needs the full release in data/raw.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+          enable-cache: true
+      - name: Install
+        run: uv sync --extra dev --locked
+      - name: Lint
+        run: uv run ruff check .
+      - name: Format
+        run: uv run ruff format --check .
+      - name: Tests
+        run: uv run pytest -q
