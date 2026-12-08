@@ -15,7 +15,7 @@ from bbs_pipeline.sources.regions import POSTAL_ABBREVIATIONS, parse_code_labels
 from bbs_pipeline.stages.common import normalize_canonical_keys, to_lazy
 from bbs_pipeline.stages.enrich import join_sources
 from bbs_pipeline.stages.runs import flag_observer_first_year
-from bbs_pipeline.taxonomy import lumped_species
+from bbs_pipeline.taxonomy import lumped_species, with_species_names
 
 ABBREVIATION_BY_NAME: dict[str, str] = {name: abbr for abbr, name in POSTAL_ABBREVIATIONS.items()}
 
@@ -156,7 +156,9 @@ def collect_values(profile: RunProfile) -> ProfileValues:
     guild_df, traits, trait_values = None, [], {}
     if bundle.guilds.file is not None and Path(bundle.guilds.file).exists():
         guilds = resolve_guilds(
-            read_guild_csv(Path(bundle.guilds.file)), species_raw, Path(bundle.guilds.file)
+            read_guild_csv(Path(bundle.guilds.file)),
+            with_species_names(species_raw),
+            Path(bundle.guilds.file),
         )
         guild_df, traits = guilds.table, guilds.traits
         for trait in traits:

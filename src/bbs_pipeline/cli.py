@@ -110,12 +110,18 @@ def _load(args: argparse.Namespace) -> RunProfile:
 
 
 def _fetch(args: argparse.Namespace) -> int:
-    source = load_profile(args.config).source if args.config else None
-    release = args.release or (source.release if source else RunProfile().source.release)
-    dest = args.dest or (source.raw_dir if source else None)
+    source = load_profile(args.config).source if args.config else RunProfile().source
+    release = args.release or source.release
+    dest = args.dest or (source.raw_dir if args.config else None)
     if dest is None:
         raise ProfileError("bbs fetch needs --dest or --config")
-    info = fetch_release(release, dest)
+    info = fetch_release(
+        release,
+        dest,
+        timeout=source.http_timeout_seconds,
+        retries=source.http_retries,
+        backoff=source.http_backoff_seconds,
+    )
     print(
         json.dumps(
             {

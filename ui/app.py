@@ -636,7 +636,13 @@ def _release_card(src: dict[str, Any], p: dict[str, Any]) -> None:
             _action("Fetch release", release=src["release"], dest=str(raw_dir))
             try:
                 with st.spinner("Downloading from ScienceBase..."):
-                    info = fetch_release(src["release"], raw_dir)
+                    info = fetch_release(
+                        src["release"],
+                        raw_dir,
+                        timeout=float(src.get("http_timeout_seconds", 30.0)),
+                        retries=int(src.get("http_retries", 3)),
+                        backoff=float(src.get("http_backoff_seconds", 1.0)),
+                    )
             except Exception as exc:  # shown and logged, not swallowed
                 _show_failure("Fetch release", exc)
             else:
