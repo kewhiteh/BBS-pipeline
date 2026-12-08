@@ -281,6 +281,15 @@ change that discovers or fixes any of it. The phase plan and its decisions live 
 
 ## Environment notes
 
+- **CI (2026-12-08).** The workflow is `ci/ci.yml`: on every PR and push to main it runs
+  `uv sync --extra dev --locked`, ruff check, ruff format --check and pytest on Python 3.12
+  (all offline, on the committed fixture; a clean clone passed 230 tests in 34 s).
+  `scripts/validate_outputs.py` is not in CI because it needs the full release in
+  `data/raw`; keep running it by hand. GitHub only runs it from
+  `.github/workflows/ci.yml`, and the agent token has no `workflow` scope, so Kyle moves
+  it on the website: open `ci/ci.yml` on the PR branch, Edit, change the file name to
+  `.github/workflows/ci.yml`, commit to the same branch.
+
 - **Browser checks (2026-11-09).** Headless Chromium is installed (Kyle ran `sudo apt-get
   install -y libatomic1` and `uvx playwright install --with-deps chromium`). To check the
   editor in a real browser: start a second copy on another port with a throwaway
