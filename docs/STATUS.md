@@ -301,6 +301,10 @@ change that discovers or fixes any of it. The phase plan and its decisions live 
   First attempt (kewhiteh/BBS-pipeline#68) landed at `ci/.github/worksflows/ci.yml`, which
   GitHub ignores; fixed in the follow-up PR. Check CI is live with
   `gh run list --repo kewhiteh/BBS-pipeline --workflow CI`.
+  Actions are `actions/checkout@v7` and `astral-sh/setup-uv@v10.4.2` (Node 24; v4/v6
+  ran on deprecated Node 20, 2026-12-08). setup-uv has no `@v10` tag, so it is pinned in
+  full. Every edit to the workflow is a website step for Kyle (agent token has no
+  `workflow` scope).
 
 - **Browser checks (2026-11-09).** Headless Chromium is installed (Kyle ran `sudo apt-get
   install -y libatomic1` and `uvx playwright install --with-deps chromium`). To check the
