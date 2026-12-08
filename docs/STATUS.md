@@ -191,6 +191,12 @@ change that discovers or fixes any of it. The phase plan and its decisions live 
 
 ## Known limitations / workarounds
 
+- **FlatGeobuf can't hold a route with no coordinates (found 2026-12-08).** GDAL's
+  FlatGeobuf writer refuses a NULL geometry while it builds its spatial index, so a
+  `.fgb` Run fails if any selected route lacks a start point (the release has none
+  missing today; the old code failed the same way). Workaround: GeoPackage or
+  GeoParquet. Not fixed: writing without the index (`SPATIAL_INDEX=NO`) would work.
+
 - **UI tests can't catch label-matching bugs.** `streamlit.testing` (AppTest) passes a
   pick by its value, but the browser matches a pick by its label text. A label that
   changes between reruns loses the pick in the browser while the tests still pass. Rule:
@@ -245,9 +251,17 @@ change that discovers or fixes any of it. The phase plan and its decisions live 
   the table would exceed 95% of (in use + free). Editor: a "stopped: too big" warning
   (logged as a warning); CLI: the message on stderr, exit 2. Real data: all states
   stops in 2 s at 4.4 GB (the build would need ~35 GB); 10 / 15 / 20 states pass (20
-  peaked 13.2 GB). Limits: the estimate covers Inspect; a Run also writes the file
-  (GeoPackage converts through geopandas, another copy), which is not counted yet. No
-  override; the constants are `PEAK_TABLE_COPIES` / `MEMORY_HEADROOM` in
+  peaked 13.2 GB). **Run (2026-12-08):** a Run that writes a vector file
+  (GeoPackage, GeoParquet, FlatGeobuf, GeoJSON) is checked against in use + 2.5 x the
+  table (`RESIDENT_TABLE_COPIES` 1.5 + `EXPORT_TABLE_COPIES` 1.0) and the stop message
+  suggests Parquet or CSV; Parquet / CSV Runs and Inspect keep 1.8 x. Measured on H13
+  (10 / 15 states, x table over memory in use before the build): build 1.46 / 1.43,
+  vector write 2.47 / 2.32; Parquet/CSV writes add ~0.02. Real Runs after the change:
+  15 states GeoPackage peaks 12.6 GB and completes; 20 states GeoPackage stops in 1.5 s
+  (needs ~15.4 GB of 14.2 free); 20 states Parquet completes at 9.7 GB. The check now
+  reads memory in use before sizing the sample (it read it after, while the sample was
+  still held). Not covered: `output.shape = "wide"` pivots after the build, an extra
+  copy that is not counted. No override; the constants are `PEAK_TABLE_COPIES` / `MEMORY_HEADROOM` in
   `src/bbs_pipeline/usage.py`. Only Linux memory readings are supported (elsewhere the
   check is skipped).
   **Memory cuts (2026-11-09, option 3):** the observation tables are filtered to the
@@ -259,6 +273,16 @@ change that discovers or fixes any of it. The phase plan and its decisions live 
   Outputs for 1 and 10 states are identical to the old code (`assert_frame_equal`,
   same row order); tests `test_memory_reductions.py`. All states still does not fit
   (~15 GB table alone). Streaming collects were tried and saved nothing.
+  **Vector export cut (2026-12-08):** vector files were built by `to_pandas()`, a pandas
+  merge and a column reorder. Now one `to_pandas(use_pyarrow_extension_array=True)` and
+  per-route columns added by position (`spatial/geometry.py`). The Arrow-backed
+  conversion is what saves memory (text columns stay Arrow, not Python objects); the
+  position lookup alone saved ~0.2 GB. H13, 10 states GeoPackage, peak 10.8 -> 8.7 GB
+  in-process; 2 states GeoParquet 3.3 -> 2.5 GB. Output: GeoPackage identical
+  (2,561,240 rows x 152, `assert_frame_equal`); GeoParquet values and geometry identical,
+  but columns holding nulls (StartTemp, EndTemp, Assistant, RecordedCar, CarTotal,
+  NoiseTotal, Car1-50, Noise1-50) are now int64 instead of double, matching Parquet,
+  and pandas reads them as Arrow types. Test: `test_vector_files_match_the_old_merge_build`.
 
 - **EPSG:4326 output is NAD83 numbers labelled WGS84 (~1 m).** The release's route
   starts are NAD83 (EPSG:4269, per the release metadata). Converting to EPSG:4326 uses
@@ -323,12 +347,10 @@ change that discovers or fixes any of it. The phase plan and its decisions live 
 
 - **Release plan (Kyle, 2026-12-08; from an outside review by Gemini, revised with Claude).**
   One PR each, in order:
-  1. Bug fixes (fetch settings, editor Guild File bugs, download cap, Python version,
-     year cap, stale docs).
-  2. CI: GitHub Actions running ruff + pytest. The workflow file needs Kyle's account
-     to push, so he approves it on the website.
-  3. Vector-export memory cut (`spatial/geometry.py` makes three full pandas copies) and
-     the memory check for Run, including `check_memory(in_use=...)` measured on H13.
+  1. Bug fixes: **done**, kewhiteh/BBS-pipeline#67.
+  2. CI: **done**, kewhiteh/BBS-pipeline#68 and #69 (path fix), #70 (Node 24 actions).
+  3. Vector-export memory cut and the memory check for Run: **done 2026-12-08** (see
+     Known limitations, "Memory check").
   4. Whole-country chunked builds. Design note first, covering: Inspect and Run agree on
      what fits; global funnel counts, target species, `species_without_guild` and wide
      `Year` columns computed across all chunks; chunks in zero-padded `StateNum` order so
