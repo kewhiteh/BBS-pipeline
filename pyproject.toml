@@ -7,7 +7,7 @@ name = "bbs-pipeline"
 version = "3.0.0"
 description = "Clean-room v3 North American Breeding Bird Survey (BBS) Spatial & Ecological ETL Pipeline"
 readme = "README.md"
-requires-python = ">=3.11"
+requires-python = ">=3.12"  # PEP 695 generics in stages/
 dependencies = [
     "polars>=1.0.0",
     "pyarrow>=15.0.0",

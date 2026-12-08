@@ -12,6 +12,15 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Changed: the editor drops `50_stop` from the Source list when the years start before
   1997 and switches the draft to `10_stop` with a note, instead of a red error; the
   `stops` layout is likewise offered only with `50_stop`.
+- Changed: Python 3.12 or later is required (was stated as 3.11, which never worked).
+- Changed: the end-year limit is next calendar year instead of a fixed 2026.
+- Fixed: `bbs fetch` and the editor's Fetch release button use the profile's download
+  timeout, retries and backoff.
+- Fixed: guild pick lists find a lumped species named only by its plain common name.
+- Fixed (editor, Guild File): table edits no longer mix up unmatched or repeated-AOU
+  rows; a trait can't be renamed to `aou` or a note column; the species list follows
+  the profile's release; numeric state codes no longer crash the study-area tab.
+- Changed (editor): outputs over 100 MB show their path instead of a Download button.
 - Changelog started 2026-11-07; earlier history is in git log.
 
 Tags v1.0.0 and v2.0.0-rc1 below are from the legacy (pre-v3) code, not the current tree (Kyle, 2026-11-07).

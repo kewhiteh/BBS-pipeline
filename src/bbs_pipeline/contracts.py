@@ -6,6 +6,7 @@ project) is validated and converted into a ``PipelineConfigBundle``.
 
 from __future__ import annotations
 
+import datetime as _dt
 from enum import StrEnum
 from pathlib import Path
 from typing import Any, Literal
@@ -42,6 +43,15 @@ DEFAULT_JOINS: dict[str, list[str]] = {
 
 # The 2020 survey was cancelled (COVID-19); the release has no 2020 runs
 CANCELLED_SURVEY_YEARS: frozenset[int] = frozenset({2020})
+
+
+def latest_allowed_year() -> int:
+    """Next calendar year: the latest end year a profile may ask for.
+
+    Not tied to a release, so a new BBS release needs no code change; the editor's
+    slider still stops at the release's last year (Kyle, 2026-12-08).
+    """
+    return _dt.date.today().year + 1
 
 
 class TemporalRoutingMode(StrEnum):
@@ -198,7 +208,7 @@ class ProtocolConfigContract(BaseModel):
     )
     year_range: tuple[int, int] = Field(
         default=(1997, 2024),
-        description="Inclusive survey year range (1966 to 2026).",
+        description="Inclusive survey year range (1966 to next year).",
     )
     states: list[int | str] = Field(
         default_factory=list,
@@ -294,9 +304,10 @@ class ProtocolConfigContract(BaseModel):
     @model_validator(mode="after")
     def _validate_year_range(self) -> ProtocolConfigContract:
         start, end = self.year_range
-        if start < 1966 or end > 2026 or start > end:
+        last = latest_allowed_year()
+        if start < 1966 or end > last or start > end:
             raise ValueError(
-                f"year_range must satisfy 1966 <= start <= end <= 2026, got {self.year_range}"
+                f"year_range must satisfy 1966 <= start <= end <= {last}, got {self.year_range}"
             )
         return self
 

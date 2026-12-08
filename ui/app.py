@@ -42,7 +42,7 @@ from bbs_pipeline.config import (
     profile_from_data,
     save_profile,
 )
-from bbs_pipeline.contracts import JOIN_TABLES
+from bbs_pipeline.contracts import JOIN_TABLES, latest_allowed_year
 from bbs_pipeline.guild_builder import (
     SpeciesIndex,
     check_guild_rows,
@@ -52,6 +52,7 @@ from bbs_pipeline.guild_builder import (
 from bbs_pipeline.guild_draft import (
     STARTER,
     add_species,
+    apply_table_edits,
     blank_draft,
     clean_value,
     draft_from_csv,
@@ -636,7 +637,13 @@ def _release_card(src: dict[str, Any], p: dict[str, Any]) -> None:
             _action("Fetch release", release=src["release"], dest=str(raw_dir))
             try:
                 with st.spinner("Downloading from ScienceBase..."):
-                    info = fetch_release(src["release"], raw_dir)
+                    info = fetch_release(
+                        src["release"],
+                        raw_dir,
+                        timeout=float(src.get("http_timeout_seconds", 30.0)),
+                        retries=int(src.get("http_retries", 3)),
+                        backoff=float(src.get("http_backoff_seconds", 1.0)),
+                    )
             except Exception as exc:  # shown and logged, not swallowed
                 _show_failure("Fetch release", exc)
             else:
@@ -941,7 +948,7 @@ def _survey_card(p: dict[str, Any], v: ProfileValues | None) -> None:
     """When and how counted: years, source, stop layout, run filters; the rest under More."""
     rn, obs = p["runs"], p["observations"]
     st.subheader(_heading("Survey Period & Protocol"))
-    first, last = v.years if (v and v.years) else (1966, 2026)
+    first, last = v.years if (v and v.years) else (1966, latest_allowed_year())
     years = (min(max(rn["start_year"], first), last), max(min(rn["end_year"], last), first))
     if years != (rn["start_year"], rn["end_year"]):
         _show(
@@ -1649,7 +1656,13 @@ def _show_result(res: dict[str, Any]) -> None:
         written = Path(path)
         with st.container(horizontal=True, vertical_alignment="center"):
             st.success(f"Wrote {path}", width="stretch")
-            if written.is_file():
+            if written.is_file() and written.stat().st_size > DOWNLOAD_LIMIT_BYTES:
+                st.caption(
+                    f"{written.stat().st_size / 1e6:,.0f} MB: too big to download here; "
+                    "open it from the path above.",
+                    width="content",
+                )
+            elif written.is_file():
                 st.download_button(
                     f"Download {written.name}",
                     written.read_bytes(),
@@ -1949,10 +1962,19 @@ RESERVED_COLUMNS = frozenset(
 
 
 @st.cache_resource(show_spinner="Reading the species list...")
-def _species_index(raw_dir: str, cache_dir: str, _stamp: float | None) -> SpeciesIndex:
+def _species_index(
+    release: str, raw_dir: str, cache_dir: str, _stamp: float | None
+) -> SpeciesIndex:
     """The release's species list for matching; ``_stamp`` = the cache manifest's mtime."""
     profile = profile_from_data(
-        {"source": {"raw_dir": raw_dir, "cache_dir": cache_dir, "offline": True}}
+        {
+            "source": {
+                "release": release,
+                "raw_dir": raw_dir,
+                "cache_dir": cache_dir,
+                "offline": True,
+            }
+        }
     )
     tables = load_sources(profile.to_bundle().protocol).tables
     return SpeciesIndex.from_species(tables["species"].collect())
@@ -1985,6 +2007,7 @@ def _guild_page() -> None:
     p = _draft()
     try:
         index = _species_index(
+            p["source"]["release"],
             p["source"]["raw_dir"],
             p["source"]["cache_dir"],
             _mtime(str(Path(p["source"]["cache_dir"]) / CACHE_MANIFEST)),
@@ -2132,7 +2155,12 @@ def _gw_trait_card(draft: dict[str, Any], name: str) -> None:
             _activity("edit", "Guild File: remove trait", trait=name)
             st.rerun()
     if new and new != name:
-        if new in draft["traits"] or new in RESERVED_COLUMNS:
+        if (
+            new in draft["traits"]
+            or new in draft["notes"]
+            or new in RESERVED_COLUMNS
+            or new in IDENTIFIER_COLUMNS
+        ):
             st.error(f"'{new}' is taken; pick another name.")
         else:
             rename_trait(draft, name, new)
@@ -2158,7 +2186,12 @@ def _gw_new_trait(draft: dict[str, Any]) -> None:
     new = st.text_input("New trait", key="gw_new_trait", placeholder="e.g. forest_guild")
     if st.button("Add trait", key="gw_add_trait", disabled=not new.strip(), width="stretch"):
         name = new.strip()
-        if name in draft["traits"] or name in RESERVED_COLUMNS or name in IDENTIFIER_COLUMNS:
+        if (
+            name in draft["traits"]
+            or name in draft["notes"]
+            or name in RESERVED_COLUMNS
+            or name in IDENTIFIER_COLUMNS
+        ):
             _show("error", f"'{name}' is already a column; pick another name.")
         else:
             draft["traits"][name] = []
@@ -2210,7 +2243,7 @@ def _gw_area(gw: dict[str, Any], draft: dict[str, Any], index: SpeciesIndex) -> 
             st.caption("Fix the open profile on the Build page to use its study area.")
             return
         r = profile.routes
-        where = ", ".join(r.states) or "all states"
+        where = ", ".join(str(s) for s in r.states) or "all states"
         st.caption(
             f"From the open profile: {where}, {profile.runs.start_year}–"
             f"{profile.runs.end_year}, its run filters and continuity. Species recorded on "
@@ -2245,6 +2278,9 @@ def _gw_area(gw: dict[str, Any], draft: dict[str, Any], index: SpeciesIndex) -> 
             st.rerun()
 
 
+# Download reads the whole file into memory; bigger outputs show the path only
+# (Kyle, 2026-12-08; STATUS.md Decisions).
+DOWNLOAD_LIMIT_BYTES = 100_000_000
 EMPTY = "—"  # shown for an empty trait cell (Streamlit shows "" as "None")
 KIND_LABELS = {
     "exact": "match",
@@ -2429,12 +2465,18 @@ def _gw_check_table(draft: dict[str, Any]) -> None:
         rows = [r for r in rows if r["aou"] in draft["added"]]
     columns = ["aou", "common_name", "scientific_name", *draft["traits"], *draft["notes"]]
     view = pl.DataFrame(
-        [{c: r.get(c) or (EMPTY if c in draft["traits"] else "") for c in columns} for r in rows],
-        schema=dict.fromkeys(columns, pl.String),
+        [
+            {"_row": i, **{c: r.get(c) or (EMPTY if c in draft["traits"] else "") for c in columns}}
+            for i, r in enumerate(rows)
+        ],
+        schema={"_row": pl.Int64, **dict.fromkeys(columns, pl.String)},
     )
     config: dict[str, Any] = {
-        t: st.column_config.SelectboxColumn(t, options=[EMPTY, *v])
-        for t, v in draft["traits"].items()
+        "_row": None,  # hidden; ties each table row to its draft row
+        **{
+            t: st.column_config.SelectboxColumn(t, options=[EMPTY, *v])
+            for t, v in draft["traits"].items()
+        },
     }
     edited = st.data_editor(
         view,
@@ -2487,24 +2529,9 @@ def _apply_table_edits(
     draft: dict[str, Any], shown: list[dict[str, Any]], edited: pl.DataFrame
 ) -> None:
     """Copy the table's edits back into the draft; rows deleted in the table are removed."""
-    kept = set(edited["aou"].to_list()) if edited.height else set()
-    removed = [r["aou"] for r in shown if r["aou"] not in kept]
-    changed = False
+    removed, changed = apply_table_edits(draft, shown, edited.to_dicts(), EMPTY)
     if removed:
-        draft["rows"] = [r for r in draft["rows"] if r["aou"] not in removed]
         _activity("edit", "Guild File: remove rows", aous=removed)
-        changed = True
-    by_aou = {r["aou"]: r for r in draft["rows"]}
-    for new in edited.iter_rows(named=True):
-        row = by_aou.get(new["aou"])
-        if row is None:
-            continue
-        for col in [*draft["traits"], *draft["notes"]]:
-            value = new.get(col) or ""
-            value = "" if value == EMPTY else value
-            if (row.get(col) or "") != value:
-                row[col] = value
-                changed = True
     if changed:
         st.rerun()
 

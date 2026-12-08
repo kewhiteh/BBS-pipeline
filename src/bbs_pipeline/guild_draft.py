@@ -162,3 +162,29 @@ def write_draft(draft: dict[str, Any], path: Path) -> Path:
     path.parent.mkdir(parents=True, exist_ok=True)
     draft_table(draft).sort("aou").write_csv(path)
     return path
+
+
+def apply_table_edits(
+    draft: dict[str, Any], shown: list[dict[str, Any]], edited: list[dict[str, Any]], empty: str
+) -> tuple[list[str], bool]:
+    """Copy table edits back into the draft; rows missing from ``edited`` are removed.
+
+    Rows are matched by ``_row``, their position in ``shown``, not by AOU: unmatched rows
+    all have an empty AOU and a file can repeat one. ``empty`` is the table's placeholder
+    for an empty trait cell. Returns the removed rows' AOUs and whether anything changed.
+    """
+    kept = {r["_row"] for r in edited}
+    gone = [r for i, r in enumerate(shown) if i not in kept]
+    changed = bool(gone)
+    if gone:
+        ids = {id(r) for r in gone}
+        draft["rows"] = [r for r in draft["rows"] if id(r) not in ids]
+    for new in edited:
+        row = shown[new["_row"]]
+        for col in [*draft["traits"], *draft["notes"]]:
+            value = new.get(col) or ""
+            value = "" if value == empty else value
+            if (row.get(col) or "") != value:
+                row[col] = value
+                changed = True
+    return [r["aou"] for r in gone], changed
