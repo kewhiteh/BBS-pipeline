@@ -298,6 +298,9 @@ change that discovers or fixes any of it. The phase plan and its decisions live 
   `.github/workflows/ci.yml`, and the agent token has no `workflow` scope, so Kyle moves
   it on the website: open `ci/ci.yml` on the PR branch, Edit, change the file name to
   `.github/workflows/ci.yml`, commit to the same branch.
+  First attempt (kewhiteh/BBS-pipeline#68) landed at `ci/.github/worksflows/ci.yml`, which
+  GitHub ignores; fixed in the follow-up PR. Check CI is live with
+  `gh run list --repo kewhiteh/BBS-pipeline --workflow CI`.
 
 - **Browser checks (2026-11-09).** Headless Chromium is installed (Kyle ran `sudo apt-get
   install -y libatomic1` and `uvx playwright install --with-deps chromium`). To check the
