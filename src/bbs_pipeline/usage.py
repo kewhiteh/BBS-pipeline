@@ -117,6 +117,13 @@ def available_memory_bytes() -> int:
 # in use measured after the narrow matrix is built): 10 states grew 1.77x the table,
 # 20 states 1.40x. The left joins that add the columns cost the extra.
 PEAK_TABLE_COPIES = 1.8
+# A Run that writes a vector file (GeoPackage, GeoParquet, FlatGeobuf, GeoJSON) holds the
+# built table (RESIDENT) and converts it through pandas (EXPORT). Measured 2026-12-08, H13
+# profile after the export memory cut, as x the table over memory in use before the
+# build: resident 1.46 / 1.43 at 10 / 15 states, vector write peak 2.47 / 2.32 (GeoPackage;
+# GeoParquet, FlatGeobuf and GeoJSON within 0.07 of it). Parquet and CSV writes add ~0.02.
+RESIDENT_TABLE_COPIES = 1.5
+EXPORT_TABLE_COPIES = 1.0
 # Stop when the estimate needs more than this share of what is free plus in use.
 MEMORY_HEADROOM = 0.95
 
@@ -124,7 +131,15 @@ MEMORY_HEADROOM = 0.95
 class MemoryEstimateError(RuntimeError):
     """The build would need more memory than this machine has free (checked before it)."""
 
-    def __init__(self, rows: int, columns: int, table_bytes: float, peak: float, limit: float):
+    def __init__(
+        self,
+        rows: int,
+        columns: int,
+        table_bytes: float,
+        peak: float,
+        limit: float,
+        vector: bool = False,
+    ):
         self.rows, self.columns = rows, columns
         self.table_gb, self.peak_gb, self.limit_gb = table_bytes / GB, peak / GB, limit / GB
         super().__init__(
@@ -132,14 +147,28 @@ class MemoryEstimateError(RuntimeError):
             f"{self.table_gb:.1f} GB) and need about {self.peak_gb:.1f} GB of memory at its "
             f"peak; about {self.limit_gb:.1f} GB is available. Stopped before running out. "
             "Choose fewer states or years, fewer species, or fewer join columns."
+            + (
+                " Or write Parquet or CSV: vector formats need about one more copy of the "
+                "table to write."
+                if vector
+                else ""
+            )
         )
 
 
-def check_memory(rows: int, columns: int, bytes_per_row: float, in_use: int | None = None) -> None:
+def check_memory(
+    rows: int,
+    columns: int,
+    bytes_per_row: float,
+    in_use: int | None = None,
+    export_copies: float = 0.0,
+) -> None:
     """Raise MemoryEstimateError if building the output would likely run out of memory.
 
     in_use: this process's memory before sizing the sample (the sample's own scratch
     memory is reused by the build, so counting it again overstates the peak).
+    export_copies: extra table copies the file write needs after the build
+    (``EXPORT_TABLE_COPIES``); 0 for Inspect, Parquet and CSV.
     """
     available = available_memory_bytes()
     if not available:  # unknown platform: no basis to stop
@@ -148,7 +177,8 @@ def check_memory(rows: int, columns: int, bytes_per_row: float, in_use: int | No
     now = rss_bytes()
     in_use = now if in_use is None else min(in_use, now)
     available += now - in_use  # memory the sample holds is free for the build too
-    peak = in_use + PEAK_TABLE_COPIES * table
+    copies = max(PEAK_TABLE_COPIES, RESIDENT_TABLE_COPIES + export_copies)
+    peak = in_use + copies * table
     limit = (in_use + available) * MEMORY_HEADROOM
     if peak > limit:
-        raise MemoryEstimateError(rows, columns, table, peak, limit)
+        raise MemoryEstimateError(rows, columns, table, peak, limit, vector=export_copies > 0)

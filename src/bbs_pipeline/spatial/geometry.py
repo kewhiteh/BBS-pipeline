@@ -8,6 +8,7 @@ from pathlib import Path
 
 import geopandas as gpd
 import numpy as np
+import pandas as pd
 import polars as pl
 import shapely
 from pyproj import Transformer
@@ -191,7 +192,13 @@ def build_spatial_geodataframe(
     """
     routes = route_geodataframe(observations_df, routes_df, overlays, crs)
     geom_col = routes.geometry.name
-    merged = observations_df.to_pandas().merge(routes, on="route_id", how="left", validate="m:1")
-    gdf = gpd.GeoDataFrame(merged, geometry=geom_col, crs=routes.crs)
+    # One pandas copy of the table, then per-route columns added by position: a merge
+    # and a column reorder each copied the whole table again (STATUS.md, memory).
+    frame = observations_df.to_pandas(use_pyarrow_extension_array=True)
+    position = pd.Index(routes["route_id"]).get_indexer(frame["route_id"])
+    for col in routes.columns:
+        if col not in ("route_id", geom_col):
+            frame[col] = routes[col].to_numpy()[position]
     # Geometry last, as GeoPackage/GeoJSON readers return it, so every format agrees
-    return gdf[[c for c in gdf.columns if c != geom_col] + [geom_col]]
+    frame[geom_col] = routes.geometry.values.take(position)
+    return gpd.GeoDataFrame(frame, geometry=geom_col, crs=routes.crs)

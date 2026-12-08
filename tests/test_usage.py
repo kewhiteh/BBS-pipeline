@@ -50,3 +50,58 @@ def test_check_memory_skips_when_free_memory_is_unknown(monkeypatch) -> None:
 
     monkeypatch.setattr(usage, "available_memory_bytes", lambda: 0)
     usage.check_memory(10**9, 500, 10_000)
+
+
+def test_check_memory_counts_a_vector_write(monkeypatch) -> None:
+    """A vector Run needs resident + export copies (2.5x), Inspect/Parquet the build's 1.8x."""
+    import pytest
+
+    from bbs_pipeline import usage
+
+    gb = 1024**3
+    monkeypatch.setattr(usage, "available_memory_bytes", lambda: 8 * gb)
+    monkeypatch.setattr(usage, "rss_bytes", lambda: 2 * gb)
+    rows, row_bytes = 3_000_000, 1000  # ~2.8 GB table; limit 0.95 x 10 GB = 9.5 GB
+    usage.check_memory(rows, 151, row_bytes, in_use=2 * gb)  # 2 + 1.8 x 2.8 = 7.0: fits
+    # ~3.35 GB table: 2 + 2.5 x 3.35 = 10.4 > 9.5 with the write, 8.0 without
+    with pytest.raises(usage.MemoryEstimateError, match="Or write Parquet or CSV"):
+        usage.check_memory(3_600_000, 151, row_bytes, in_use=2 * gb, export_copies=1.0)
+    usage.check_memory(3_600_000, 151, row_bytes, in_use=2 * gb)
+
+
+def test_run_passes_export_copies_only_for_vector_files(tmp_path, monkeypatch) -> None:
+    from pathlib import Path
+
+    from bbs_pipeline.config import profile_from_data
+    from bbs_pipeline.engine import ecology
+    from bbs_pipeline.pipeline import run_profile
+
+    seen: list[float] = []
+    real = ecology.check_memory
+
+    def spy(*args, export_copies: float = 0.0, **kwargs) -> None:
+        seen.append(export_copies)
+        real(*args, export_copies=export_copies, **kwargs)
+
+    monkeypatch.setattr(ecology, "check_memory", spy)
+    release = Path(__file__).resolve().parents[1] / "tests" / "fixtures" / "real" / "release"
+
+    def run(name: str, export: bool) -> None:
+        profile = profile_from_data(
+            {
+                "source": {
+                    "raw_dir": str(release),
+                    "cache_dir": str(tmp_path / "c"),
+                    "offline": True,
+                },
+                "runs": {"start_year": 2020, "end_year": 2024},
+                "observations": {"source": "50_stop"},
+                "output": {"path": str(tmp_path / name), "manifest": False},
+            }
+        )
+        run_profile(profile, export=export)
+
+    run("o.gpkg", export=True)
+    run("o.gpkg", export=False)
+    run("o.parquet", export=True)
+    assert seen == [1.0, 0.0, 0.0]

@@ -10,20 +10,19 @@ last_audit: none recorded
 ## Next
 Goal (Kyle, 2026-12-08): the five-PR plan in STATUS.md "Open items" (from an outside
 review), then v3.0.0.
-1. Bug fixes: this branch `pr1-bugfixes` (kewhiteh/BBS-pipeline PR, awaiting Kyle's review).
-2. CI: GitHub Actions running ruff + pytest; Kyle pushes/approves the workflow file on the website.
-3. Vector-export memory cut + memory check for Run (incl. `check_memory(in_use=...)`).
+1-2. Done: bug fixes (kewhiteh/BBS-pipeline#67), CI (#68, #69; #70 moves actions to Node 24).
+3. Vector-export memory cut + Run memory check: branch `export-memory`, PR awaiting Kyle.
 4. Whole-country chunked builds: design note first (items listed in STATUS.md).
 5. v3.0.0 release: move `[Unreleased]` to `[3.0.0]`, tag after Kyle's go-ahead.
 After v3.0.0: split `ui/app.py`, add a type checker.
 When Kyle reports an editor problem, read `logs/ui_activity.log` first.
 ## Where I left off
-PR 1 pushed: fetch settings, guild pick-list names, Guild File table/rename/release/state
-fixes, 100 MB download cap, Python >=3.12, calendar year limit, stale docs. Guild File
-fixes that live only in `ui/app.py` (rename guard, numeric states, release, download cap)
-have no AppTest coverage: checked by reading and lint only, not clicked in the browser.
+PR 3 pushed: vector export converts through Arrow-backed pandas (10-state GeoPackage
+10.8 -> 8.7 GB); vector Runs are memory-checked at 2.5x the table. Numbers in STATUS.md
+"Memory check". New known limitation: FlatGeobuf can't write a NULL geometry.
+Every CI workflow edit is a website step for Kyle (no `workflow` token scope).
 ## Checks at stop
-`uv run ruff check .` green; `uv run ruff format --check .` green; `uv run pytest -q` 234 passed; `uv run python scripts/validate_outputs.py` all PASS. 2026-12-08, branch pr1-bugfixes.
+`uv run ruff check .` green; `uv run ruff format --check .` green; `uv run pytest -q` 240 passed; `uv run python scripts/validate_outputs.py` all PASS. 2026-12-08, branch export-memory.
 ## Blocked / DECISION needed
 - None.
 ## Read next

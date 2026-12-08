@@ -21,6 +21,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   rows; a trait can't be renamed to `aou` or a note column; the species list follows
   the profile's release; numeric state codes no longer crash the study-area tab.
 - Changed (editor): outputs over 100 MB show their path instead of a Download button.
+- Changed: vector outputs (GeoPackage, GeoParquet, FlatGeobuf, GeoJSON) use about 2 GB
+  less memory to write at 10 states. In GeoParquet, integer columns that contain nulls
+  are now stored as integers instead of decimals, matching Parquet.
+- Changed: a Run writing a vector file now checks memory for the write too, and stops
+  before running out, suggesting Parquet or CSV.
 - Changelog started 2026-11-07; earlier history is in git log.
 
 Tags v1.0.0 and v2.0.0-rc1 below are from the legacy (pre-v3) code, not the current tree (Kyle, 2026-11-07).

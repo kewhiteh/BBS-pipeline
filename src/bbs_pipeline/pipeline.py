@@ -18,6 +18,7 @@ from bbs_pipeline.sources.loader import SourceResult, load_sources
 from bbs_pipeline.spatial.exporter import write_output
 from bbs_pipeline.stages.common import normalize_canonical_keys
 from bbs_pipeline.taxonomy import with_species_names
+from bbs_pipeline.usage import EXPORT_TABLE_COPIES
 
 
 def _git_sha() -> str | None:
@@ -105,6 +106,7 @@ def run_bbs_pipeline(
         data_source=sources.source,
         guilds=guilds,
         guild_filters=bundle.guilds.filters,
+        export_copies=EXPORT_TABLE_COPIES if export and bundle.output.is_vector else 0.0,
     )
     observations = engine_result.observations_df
     guild_report = None
