@@ -24,7 +24,7 @@ from bbs_pipeline.stages.observations import add_rolling_mean, build_matrix, har
 from bbs_pipeline.stages.routes import select_routes
 from bbs_pipeline.stages.runs import select_runs
 from bbs_pipeline.stages.species import apply_guilds, resolve_target_species, subspecies_lump_map
-from bbs_pipeline.usage import check_memory
+from bbs_pipeline.usage import check_memory, rss_bytes
 
 OBSERVATION_TABLES = ("ten_stop", "fifty_stop")
 MEMORY_SAMPLE_ROWS = 20_000  # rows sized to estimate the output's bytes per row
@@ -82,8 +82,12 @@ def run_ecological_engine(
     data_source: str = "cache",
     guilds: GuildTable | None = None,
     guild_filters: dict[str, list[str]] | None = None,
+    export_copies: float = 0.0,
 ) -> EcologicalEngineResult:
     """Execute the stages and return the observation table with stage counts.
+
+    ``export_copies``: extra table copies the caller's file write will need (vector
+    formats convert through pandas), counted in the memory check before the build.
 
     With ``guilds``, the target species are further limited to those passing
     ``guild_filters`` (AND with the species selection), and recorded species that have
@@ -162,10 +166,15 @@ def run_ecological_engine(
 
     # H13: a full-extent build ran WSL out of memory. Size a sample of the real output
     # and stop before the big collect if it can't fit.
+    in_use = rss_bytes()  # before the sample, whose scratch memory the build reuses
     sample = final_lf.head(MEMORY_SAMPLE_ROWS).collect()
-    if sample.height:
-        check_memory(zero_filled_matrix_rows, sample.width, sample.estimated_size() / sample.height)
+    rows, width = sample.height, sample.width
+    row_bytes = sample.estimated_size() / rows if rows else 0.0
     del sample
+    if rows:
+        check_memory(
+            zero_filled_matrix_rows, width, row_bytes, in_use=in_use, export_copies=export_copies
+        )
 
     del matrix_df
     observations_df = final_lf.collect()
