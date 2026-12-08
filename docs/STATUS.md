@@ -25,6 +25,15 @@ change that discovers or fixes any of it. The phase plan and its decisions live 
 
 ## Decisions
 
+- **Review decisions (Kyle, 2026-12-08).** Year limit is the current year + 1, not a
+  fixed 2026, so a new release needs no code change. The editor's Download button is
+  off for outputs over 100 MB (the path is shown instead; the small manifest stays
+  downloadable), because it reads the whole file into memory. Chunked builds will start
+  automatically when the memory check says a single pass won't fit. GeoJSON is refused
+  for chunked builds (one JSON document; use GeoPackage or Parquet). Installs are from a
+  repo checkout only (`uv sync`); wheels are not supported because the guild CSVs are
+  found via `parents[2]`.
+
 - **`runs.min_continuity` defaults to 0.8** (was 0.0): routes must have a kept run in at
   least 80% of non-cancelled years unless a profile says otherwise (Kyle, 2026-11-09,
   plan U7: academic-rigour files without opening the setting every time). Profiles that
@@ -296,6 +305,23 @@ change that discovers or fixes any of it. The phase plan and its decisions live 
 
 ## Open items
 
+- **Release plan (Kyle, 2026-12-08; from an outside review by Gemini, revised with Claude).**
+  One PR each, in order:
+  1. Bug fixes (fetch settings, editor Guild File bugs, download cap, Python version,
+     year cap, stale docs).
+  2. CI: GitHub Actions running ruff + pytest. The workflow file needs Kyle's account
+     to push, so he approves it on the website.
+  3. Vector-export memory cut (`spatial/geometry.py` makes three full pandas copies) and
+     the memory check for Run, including `check_memory(in_use=...)` measured on H13.
+  4. Whole-country chunked builds. Design note first, covering: Inspect and Run agree on
+     what fits; global funnel counts, target species, `species_without_guild` and wide
+     `Year` columns computed across all chunks; chunks in zero-padded `StateNum` order so
+     row order and preview match a single-pass build; equality test vs single-pass.
+  5. v3.0.0 release (CHANGELOG, tag after Kyle's go-ahead).
+  After v3.0.0: split `ui/app.py` into modules, add a type checker.
+  Deferred, not bugs: `subspecies_lump_map` computed 3x per run (milliseconds);
+  whether `ObsN` can be NULL in `Weather.csv` (check real data before touching `runs.py`).
+
 - Guild file header aliases: **done 2026-11-11.** `read_guild_csv` (pipeline, CLI and the
   Guild File page) accepts `species` / `english_name` / `name` for `common_name`,
   `latin_name` / `sci_name` / `binomial` for `scientific_name`, `aou_code` /
@@ -326,10 +352,6 @@ change that discovers or fixes any of it. The phase plan and its decisions live 
   in a narrow window the four Settings cards and the three Build cards get cramped.
   Making the layout adapt to window width is likely a bigger refactor than the recent
   tweaks. Cheap first step if needed: two cards per row instead of four on Settings.
-- Editor redesign (one Build page + Settings page): decisions U1–U10 and the mock-up link
-  are in [instructions/UI_REDESIGN_PLAN.md](instructions/UI_REDESIGN_PLAN.md). Mock-up signed
-  off 2026-11-09; build next, in 3 PRs. Includes a planned change of the
-  `runs.min_continuity` default from 0.0 to 0.8 (U7).
 - Help text is unreviewed by Kyle. Check the wording, especially the observation source,
   stop layout, and first-year descriptions.
 
