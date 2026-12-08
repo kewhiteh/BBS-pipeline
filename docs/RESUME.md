@@ -2,21 +2,28 @@
 project: BBS-pipeline
 aliases: [BBS pipeline, BBS ETL]
 state: active
-updated: 2026-11-11
+updated: 2026-12-08
 review: yes   # ruleset on main requires a PR (gh api repos/kewhiteh/BBS-pipeline/rules/branches/main), checked 2026-11-07
 last_audit: none recorded
 ---
 # Resume
 ## Next
-Goal (Kyle, 2026-11-11): finish the last two open items, then cut a release.
-1. Memory estimate for Run: count the file write (GeoPackage converts through geopandas, another copy) in `check_memory`, so a Run near the limit is stopped like Inspect. STATUS.md "Open items" / "Memory check".
-2. Whole-country builds with everything on (~14 M rows x 151 columns): write the output in chunks of states so memory stays at the fixed cost plus one chunk. Needs an append path per format (CSV, Parquet, GeoPackage, others) and care with wide output. Plan it first; GUI-visible behaviour (if any) gets a mock-up.
-3. Release: `pyproject.toml` already says 3.0.0, but the last tag is `v2.0.0-rc1` and CHANGELOG has a long `[Unreleased]` section. Kyle wants "a fresh clean version number": proposed **v3.0.0** (the v3 refactor plus the editor, verification and guild work). Move `[Unreleased]` to `[3.0.0]`, tag on main after the PR merges (ask Kyle before tagging/creating the GitHub release).
+Goal (Kyle, 2026-12-08): the five-PR plan in STATUS.md "Open items" (from an outside
+review), then v3.0.0.
+1. Bug fixes: this branch `pr1-bugfixes` (kewhiteh/BBS-pipeline PR, awaiting Kyle's review).
+2. CI: GitHub Actions running ruff + pytest; Kyle pushes/approves the workflow file on the website.
+3. Vector-export memory cut + memory check for Run (incl. `check_memory(in_use=...)`).
+4. Whole-country chunked builds: design note first (items listed in STATUS.md).
+5. v3.0.0 release: move `[Unreleased]` to `[3.0.0]`, tag after Kyle's go-ahead.
+After v3.0.0: split `ui/app.py`, add a type checker.
 When Kyle reports an editor problem, read `logs/ui_activity.log` first.
 ## Where I left off
-All hand checks H1–H13 done (VERIFICATION.md). Latest merges: GHY 5812/5818 guild file `guilds/ghy5812.csv` + H9 (#63), guild header aliases (#64). The GHY profile `examples/ghy5812_guilds.toml` uses the guild file.
+PR 1 pushed: fetch settings, guild pick-list names, Guild File table/rename/release/state
+fixes, 100 MB download cap, Python >=3.12, calendar year limit, stale docs. Guild File
+fixes that live only in `ui/app.py` (rename guard, numeric states, release, download cap)
+have no AppTest coverage: checked by reading and lint only, not clicked in the browser.
 ## Checks at stop
-`uv run ruff check .` green; `uv run ruff format --check .` green; `uv run pytest -q` 230 passed; `uv run python scripts/validate_outputs.py` all PASS. 2026-11-11, main at kewhiteh/BBS-pipeline#64.
+`uv run ruff check .` green; `uv run ruff format --check .` green; `uv run pytest -q` 234 passed; `uv run python scripts/validate_outputs.py` all PASS. 2026-12-08, branch pr1-bugfixes.
 ## Blocked / DECISION needed
 - None.
 ## Read next
