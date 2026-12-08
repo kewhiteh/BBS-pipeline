@@ -58,3 +58,25 @@ def test_guild_pick_lists_match_lumped_species_by_plain_name(tmp_path: Path) -> 
     )
     values = collect_values(profile)
     assert values.guild_traits["habitat"] == ["forest"]
+
+
+def test_guild_table_edits_match_rows_by_position_not_aou() -> None:
+    from bbs_pipeline.guild_draft import apply_table_edits
+
+    rows = [
+        {"aou": "", "common_name": "Mystery bird", "habitat": ""},
+        {"aou": "", "common_name": "Other mystery", "habitat": ""},
+        {"aou": "07550", "common_name": "Wood Thrush", "habitat": ""},
+    ]
+    draft = {"traits": {"habitat": ["forest"]}, "notes": [], "rows": list(rows)}
+    # Row 0 deleted in the table; row 1 edited; row 2 untouched.
+    edited = [
+        {"_row": 1, "aou": "", "habitat": "forest"},
+        {"_row": 2, "aou": "07550", "habitat": "—"},
+    ]
+    removed, changed = apply_table_edits(draft, rows, edited, "—")
+
+    assert changed and removed == [""]
+    assert [r["common_name"] for r in draft["rows"]] == ["Other mystery", "Wood Thrush"]
+    assert draft["rows"][0]["habitat"] == "forest"
+    assert draft["rows"][1]["habitat"] == ""
