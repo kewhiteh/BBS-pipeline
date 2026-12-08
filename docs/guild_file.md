@@ -10,7 +10,7 @@ filters = { forest_guild = ["interior", "interior_edge"] }   # optional
 unmatched = "report"                                          # or "error"
 
 [joins]
-tables = ["species", "routes", "bcr", "guilds"]   # "guilds" adds the trait columns
+guilds = ["*"]   # trait columns to add: ["*"] = all (the default), [] = none
 ```
 
 ## Columns

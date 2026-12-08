@@ -24,6 +24,7 @@ from bbs_pipeline.contracts import (
     SpeciesSelectionContract,
     StopAggregationMode,
     TemporalRoutingMode,
+    latest_allowed_year,
     normalize_aou,
     normalize_epsg,
     normalize_overlays,
@@ -132,9 +133,10 @@ class RunsSection(_Section):
 
     @model_validator(mode="after")
     def _years(self) -> RunsSection:
-        if not 1966 <= self.start_year <= self.end_year <= 2026:
+        last = latest_allowed_year()
+        if not 1966 <= self.start_year <= self.end_year <= last:
             raise ValueError(
-                f"need 1966 <= start_year <= end_year <= 2026, got {self.start_year}-{self.end_year}"
+                f"need 1966 <= start_year <= end_year <= {last}, got {self.start_year}-{self.end_year}"
             )
         return self
 

@@ -42,7 +42,7 @@ from bbs_pipeline.config import (
     profile_from_data,
     save_profile,
 )
-from bbs_pipeline.contracts import JOIN_TABLES
+from bbs_pipeline.contracts import JOIN_TABLES, latest_allowed_year
 from bbs_pipeline.guild_builder import (
     SpeciesIndex,
     check_guild_rows,
@@ -948,7 +948,7 @@ def _survey_card(p: dict[str, Any], v: ProfileValues | None) -> None:
     """When and how counted: years, source, stop layout, run filters; the rest under More."""
     rn, obs = p["runs"], p["observations"]
     st.subheader(_heading("Survey Period & Protocol"))
-    first, last = v.years if (v and v.years) else (1966, 2026)
+    first, last = v.years if (v and v.years) else (1966, latest_allowed_year())
     years = (min(max(rn["start_year"], first), last), max(min(rn["end_year"], last), first))
     if years != (rn["start_year"], rn["end_year"]):
         _show(

@@ -80,3 +80,15 @@ def test_guild_table_edits_match_rows_by_position_not_aou() -> None:
     assert [r["common_name"] for r in draft["rows"]] == ["Other mystery", "Wood Thrush"]
     assert draft["rows"][0]["habitat"] == "forest"
     assert draft["rows"][1]["habitat"] == ""
+
+
+def test_year_limit_follows_the_calendar_not_a_fixed_release() -> None:
+    import datetime as dt
+
+    from bbs_pipeline.config import ProfileError
+
+    next_year = dt.date.today().year + 1
+    ok = profile_from_data({"runs": {"start_year": 2000, "end_year": next_year}})
+    assert ok.runs.end_year == next_year
+    with pytest.raises((ProfileError, ValueError), match=str(next_year)):
+        profile_from_data({"runs": {"start_year": 2000, "end_year": next_year + 1}})
