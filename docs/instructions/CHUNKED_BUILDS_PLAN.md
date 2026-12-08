@@ -1,7 +1,7 @@
 # Chunked Builds: Plan
 
-Status: **draft for Kyle's sign-off, 2026-12-08.** Plan PR 4 of 5 (STATUS.md, Open
-items). No code until the decisions below are signed off.
+Status: **signed off by Kyle 2026-12-08** (all five recommendations C1–C5 accepted). Plan PR 4 of 5 (STATUS.md, Open
+items). Building it: see Build Order.
 
 ## Why
 
@@ -114,7 +114,7 @@ applies per slice, not to the whole table.
 
 ## Decisions for Kyle
 
-| # | Question | Recommendation |
+| # | Question | Decision (Kyle accepted the recommendation, 2026-12-08) |
 |---|---|---|
 | C1 | Slice by **route ranges** (a state can split; small states share) or by whole states? | Route ranges. A big state (e.g. Ontario) can't force a slice over budget, and slices stay even. Order is the same either way. |
 | C2 | Slicing starts automatically when one pass won't fit (decided 2026-12-08). Also offer a way to set the slice size by hand? | Yes, as `output.slice_rows` (0 = automatic, the default), in the profile and CLI, and under **More** in the editor (GUI parity rule). The tests need it to force slices on the small fixture. |

@@ -12,20 +12,20 @@ Goal (Kyle, 2026-12-08): the five-PR plan in STATUS.md "Open items" (from an out
 review), then v3.0.0.
 1-2. Done: bug fixes (kewhiteh/BBS-pipeline#67), CI (#68, #69; #70 moves actions to Node 24).
 3. Done: vector-export memory cut + Run memory check (kewhiteh/BBS-pipeline#71).
-4. Whole-country chunked builds: design note [instructions/CHUNKED_BUILDS_PLAN.md](instructions/CHUNKED_BUILDS_PLAN.md) awaiting Kyle's answers to C1–C5; no code until signed off.
+4. Whole-country chunked builds: design note [instructions/CHUNKED_BUILDS_PLAN.md](instructions/CHUNKED_BUILDS_PLAN.md) signed off 2026-12-08 (C1–C5 as recommended); build in two PRs.
 5. v3.0.0 release: move `[Unreleased]` to `[3.0.0]`, tag after Kyle's go-ahead.
 After v3.0.0: split `ui/app.py`, add a type checker.
 When Kyle reports an editor problem, read `logs/ui_activity.log` first.
 ## Where I left off
-PR 3 merged. Wrote the chunked-builds design note (docs-only PR). Next: Kyle answers C1–C5,
-then build in two PRs (engine + CLI, then editor).
+PR 3 merged. Wrote the chunked-builds design note (docs-only PR). Kyle accepted C1–C5;
+next: build in two PRs (engine + CLI, then editor).
 Every CI workflow edit is a website step for Kyle (no `workflow` token scope).
 ## Checks at stop
 `uv run ruff check .` green; `uv run ruff format --check .` green; `uv run pytest -q` 240 passed; `uv run python scripts/validate_outputs.py` all PASS. 2026-12-08, main at kewhiteh/BBS-pipeline#71.
 ## Blocked / DECISION needed
 - None.
 ## Read next
-- [instructions/CHUNKED_BUILDS_PLAN.md](instructions/CHUNKED_BUILDS_PLAN.md): chunked whole-country builds, decisions C1–C5 (draft)
+- [instructions/CHUNKED_BUILDS_PLAN.md](instructions/CHUNKED_BUILDS_PLAN.md): chunked whole-country builds, decisions C1–C5 (signed off)
 - [instructions/GUILD_WIZARD_PLAN.md](instructions/GUILD_WIZARD_PLAN.md): Guild File wizard decisions, mock-up, build order
 - [instructions/UI_REDESIGN_PLAN.md](instructions/UI_REDESIGN_PLAN.md): editor redesign decisions and mock-up
 - [STATUS.md](STATUS.md): verified facts, decisions, limitations, open items
