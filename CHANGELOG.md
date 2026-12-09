@@ -12,6 +12,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Changed: overlay polygon files are read once per build, not once per part.
 - Changed (code layout): the editor's 2,720-line `ui/app.py` is split into an entry
   point and modules under `ui/editor/`; no change in behaviour.
+- Added (development): `uv run ty check` type-checks `src/` and `ui/`; ty is in the dev
+  extras.
 
 ## [3.0.0] - 2026-12-08
 
