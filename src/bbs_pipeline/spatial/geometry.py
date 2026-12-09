@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import functools
 import logging
 from collections.abc import Mapping
 from pathlib import Path
@@ -111,6 +112,31 @@ def automatic_overlay_column(columns: list[str]) -> str | None:
     return preferred[0] if preferred else (columns[0] if columns else None)
 
 
+@functools.lru_cache(maxsize=8)
+def _overlay_index(
+    path: str, mtime_ns: int, column: str | None, crs_wkt: str, layer_name: str
+) -> tuple[shapely.STRtree, np.ndarray]:
+    """An overlay file read, reprojected and indexed once per build, not once per part.
+
+    Keyed on the file's modification time, so an edited file is read again.
+    """
+    del mtime_ns  # part of the cache key only
+    path_obj = Path(path)
+    overlay_gdf = load_boundary(path_obj).to_crs(crs_wkt)
+    non_geom_cols = [c for c in overlay_gdf.columns if c != overlay_gdf.geometry.name]
+    if column is not None and column not in non_geom_cols:
+        raise ValueError(
+            f"Overlay '{layer_name}': '{path_obj.name}' has no column '{column}'. "
+            f"Columns: {', '.join(non_geom_cols)}"
+        )
+    attr_col = column or automatic_overlay_column(non_geom_cols)
+    if attr_col is not None:
+        attr_values = overlay_gdf[attr_col].astype(str).to_numpy()
+    else:
+        attr_values = np.array([str(i) for i in range(len(overlay_gdf))], dtype=object)
+    return shapely.STRtree(overlay_gdf.geometry.values), attr_values
+
+
 def assign_custom_overlays(
     gdf: gpd.GeoDataFrame,
     overlays: Mapping[str, OverlaySpec | Path | str],
@@ -130,22 +156,13 @@ def assign_custom_overlays(
         if not path_obj.exists():
             raise FileNotFoundError(f"Overlay '{layer_name}' file not found: '{path_obj}'.")
 
-        overlay_gdf = load_boundary(path_obj).to_crs(result_gdf.crs)
-
-        non_geom_cols = [c for c in overlay_gdf.columns if c != overlay_gdf.geometry.name]
-        if spec.column is not None and spec.column not in non_geom_cols:
-            raise ValueError(
-                f"Overlay '{layer_name}': '{path_obj.name}' has no column '{spec.column}'. "
-                f"Columns: {', '.join(non_geom_cols)}"
-            )
-        attr_col = spec.column or automatic_overlay_column(non_geom_cols)
-
-        if attr_col is not None:
-            attr_values = overlay_gdf[attr_col].astype(str).to_numpy()
-        else:
-            attr_values = np.array([str(i) for i in range(len(overlay_gdf))], dtype=object)
-
-        tree = shapely.STRtree(overlay_gdf.geometry.values)
+        tree, attr_values = _overlay_index(
+            str(path_obj.resolve()),
+            path_obj.stat().st_mtime_ns,
+            spec.column,
+            result_gdf.crs.to_wkt(),
+            layer_name,
+        )
         pairs = tree.query(target_geoms, predicate="intersects")
 
         assigned: list[str | None] = [None] * len(result_gdf)
