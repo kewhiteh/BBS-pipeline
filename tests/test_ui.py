@@ -1103,3 +1103,34 @@ def test_guild_file_page_builds_a_file_the_pipeline_uses(
     at.button(key="btn_inspect").click().run()
     assert not at.exception, at.exception
     assert not at.error, [e.value for e in at.error]
+
+
+def test_part_rows_is_set_under_more_and_saved(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    at, path = _app(tmp_path, monkeypatch, _profile(tmp_path))
+    at.number_input(key="ui_part_rows").set_value(2500).run()
+    assert not at.exception, at.exception
+    at.button(key="btn_save").click().run()
+    assert load_profile(path).output.part_rows == 2500
+
+
+def test_run_in_parts_says_so_and_logs_each_part(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Builds in parts (CHUNKED_BUILDS_PLAN.md): result line and one log entry per part."""
+    at, _ = _app(tmp_path, monkeypatch, _profile(tmp_path, output={"part_rows": 2500}))
+    at.button(key="btn_run_pipeline").click().run()
+
+    assert not at.exception, at.exception
+    assert (tmp_path / "out" / "o.csv").is_file()
+    assert any("Built in" in c.value and "parts." in c.value for c in at.caption)
+    log = (tmp_path / "logs" / "ui_activity.log").read_text(encoding="utf-8")
+    assert log.count("Run: part ") >= 3 and '"output_parts"' in log
+
+
+def test_geojson_has_no_part_size(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    geojson = {"path": str(tmp_path / "out" / "o.geojson")}
+    at, _ = _app(tmp_path, monkeypatch, _profile(tmp_path, output=geojson))
+    assert not [n for n in at.number_input if n.key == "ui_part_rows"]
+    assert any("GeoJSON is written in one pass" in c.value for c in at.caption)
