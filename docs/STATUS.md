@@ -351,7 +351,8 @@ change that discovers or fixes any of it. The phase plan and its decisions live 
   2. CI: **done**, kewhiteh/BBS-pipeline#68 and #69 (path fix), #70 (Node 24 actions).
   3. Vector-export memory cut and the memory check for Run: **done 2026-12-08** (see
      Known limitations, "Memory check").
-  4. Whole-country chunked builds. Design note first, covering: Inspect and Run agree on
+  4. Whole-country chunked builds. Design note (signed off 2026-12-08, C1–C5 as recommended):
+     [instructions/CHUNKED_BUILDS_PLAN.md](instructions/CHUNKED_BUILDS_PLAN.md). It covers: Inspect and Run agree on
      what fits; global funnel counts, target species, `species_without_guild` and wide
      `Year` columns computed across all chunks; chunks in zero-padded `StateNum` order so
      row order and preview match a single-pass build; equality test vs single-pass.
