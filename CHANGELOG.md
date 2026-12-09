@@ -10,6 +10,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Changed: every output is written to `<name>.part.<ext>` and renamed when complete, so
   a failed write keeps the earlier file (builds in parts already did).
 - Changed: overlay polygon files are read once per build, not once per part.
+- Changed (code layout): the editor's 2,720-line `ui/app.py` is split into an entry
+  point and modules under `ui/editor/`; no change in behaviour.
 
 ## [3.0.0] - 2026-12-08
 
