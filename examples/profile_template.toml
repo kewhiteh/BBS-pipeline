@@ -80,3 +80,5 @@ manifest = true                             # writes <path>.manifest.json
 shape = "long"            # long: one row per run and species (machine-readable)
                           # wide: one row per route and species, one column per year (human-readable)
 wide_value = "route_total"                  # value spread across years when wide: route_total | rolling_mean
+part_rows = 0             # 0 = automatic: a build too big for memory is built and written in
+                          # parts (ranges of routes); N = parts of at most N rows (not GeoJSON)

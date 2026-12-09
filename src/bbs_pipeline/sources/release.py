@@ -186,8 +186,9 @@ def fetch_release(
             name = str(entry["name"])
             expected_md5 = (entry.get("checksum") or {}).get("value")
             target = dest / name
-            if target.exists() and expected_md5 and _checksums(target)[0] == expected_md5:
-                md5, sha = _checksums(target)
+            existing = _checksums(target) if target.exists() and expected_md5 else None
+            if existing is not None and existing[0] == expected_md5:
+                md5, sha = existing  # already downloaded and unchanged: hashed once
             else:
                 md5, sha = _download(http, str(entry["url"]), target, retries, backoff)
                 if expected_md5 and md5 != expected_md5:

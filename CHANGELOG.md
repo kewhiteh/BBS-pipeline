@@ -5,6 +5,43 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [3.0.0] - 2026-12-08
+
+The v3 rewrite: a clean-room pipeline from the USGS BBS release to analysis-ready
+tables and GIS files, driven by one TOML run profile per project, with a Streamlit
+editor for every setting. Verified against the 2026 release (1966–2025): independent
+checks V1–V7 (`scripts/validate_outputs.py`), golden tests on real North Carolina
+routes, and hand checks H1–H13 (`docs/VERIFICATION.md`). Merged as
+kewhiteh/BBS-pipeline#3–#75; details in git log and `docs/STATUS.md`.
+
+Highlights:
+
+- **Data and correctness.** `bbs fetch` downloads a release with MD5 checks and a
+  typed Parquet cache tied to it; route and run selection (states, BCRs, strata,
+  routes, boundary polygon, RunType, QualityCurrentID, continuity); counts per run
+  from 10-stop or 50-stop data or both (hybrid across 1997); zero-fill from each
+  route's whole species history; subspecies lumping from the release's scientific
+  names; the USGS observer first-year flag; N-year rolling means; long or wide output.
+  Repeat runs in a route-year stop the build instead of being picked or summed.
+- **Joins.** One column list per table (routes, weather, observer, vehicle, species,
+  guilds), with row-count checks so a join can never multiply rows.
+- **Guild files.** Any CSV of species traits (matched by AOU, scientific or common
+  name, old names included), trait filters, an unmatched report, `bbs guilds
+  match|check`, the USGS Patuxent starter file, and the editor's Guild File page.
+- **GIS output.** Parquet, CSV, GeoParquet, GeoPackage, FlatGeobuf and GeoJSON; route
+  start points with NAD83 provenance in any EPSG projection; polygon overlays.
+- **Large builds.** A memory check stops a build before it runs out of memory, and a
+  build too big for one pass is built and written in parts, so a whole-country build
+  with everything on completes.
+- **Reproducibility.** Every output gets a manifest (profile, release, package version,
+  git commit, counts after each stage), and `bbs run --config <manifest>` rebuilds it.
+- **Editor.** A Build page and a Settings page covering every CLI setting, pick lists
+  from the release, Inspect before Run, saved projections, an activity log and an
+  error log viewable in the editor.
+- **Project.** GitHub Actions CI (ruff + pytest) on every PR.
+
+Changes since the last notes in this file (2026-11-07):
+
 - Changed: `runs.min_continuity` defaults to 0.8 (was 0.0). Profiles that omit it now
   keep only routes surveyed in at least 80% of non-cancelled years; set 0.0 to keep all.
 - Changed: `observations.source` defaults to `10_stop` (was `50_stop`). Profiles that
@@ -34,6 +71,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Added (editor): a build in parts shows the part it is on and "Built in N parts"; the
   part size is under Output > More: build in parts; each part is in the activity log.
 - Changelog started 2026-11-07; earlier history is in git log.
+
+[Unreleased]: https://github.com/kewhiteh/BBS-pipeline/compare/v3.0.0...HEAD
+[3.0.0]: https://github.com/kewhiteh/BBS-pipeline/releases/tag/v3.0.0
 
 Tags v1.0.0 and v2.0.0-rc1 below are from the legacy (pre-v3) code, not the current tree (Kyle, 2026-11-07).
 
