@@ -354,6 +354,23 @@ class OutputContract(BaseModel):
         default="route_total", description="Value spread into one column per year when wide."
     )
 
+    part_rows: int = Field(
+        default=0,
+        ge=0,
+        description=(
+            "Build and write the output in parts of at most this many rows; 0 = only when "
+            "one pass would not fit in memory (docs/instructions/CHUNKED_BUILDS_PLAN.md)."
+        ),
+    )
+
+    @model_validator(mode="after")
+    def _parts_need_a_streamable_format(self) -> OutputContract:
+        if self.part_rows and self.format == ExportFormat.GEOJSON:
+            raise ValueError(
+                "GeoJSON can't be written in parts (part_rows); use GeoPackage or Parquet."
+            )
+        return self
+
     @field_validator("path")
     @classmethod
     def _known_suffix(cls, v: Path) -> Path:
@@ -406,6 +423,7 @@ class PipelineExecutionResult(BaseModel):
     active_joins: list[str] = Field(default_factory=list)
     preview_records: list[dict[str, Any]] = Field(default_factory=list)
     guild_report: dict[str, Any] | None = None
+    output_parts: int = Field(default=1, description="Parts the output was built in.")
 
 
 class PipelineConfigBundle(BaseModel):

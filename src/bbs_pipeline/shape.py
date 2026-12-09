@@ -22,3 +22,17 @@ def to_wide(df: pl.DataFrame, value: str, index: list[str]) -> pl.DataFrame:
     wide = df.sort("Year").pivot(on="Year", index=index, values=value, aggregate_function=None)
     years = [c for c in wide.columns if c not in index]
     return wide.rename({y: f"{value}_{y}" for y in years}).sort(["route_id", "AOU"])
+
+
+def align_wide(
+    wide: pl.DataFrame, value: str, index: list[str], years: list[int], dtype: pl.DataType
+) -> pl.DataFrame:
+    """Give one part of a wide table every year column of the whole build, in order.
+
+    A part only has columns for the years its routes were surveyed; the others are
+    added as blanks so every part (and the file) has the single-pass columns.
+    """
+    index = [c for c in dict.fromkeys(index) if c in wide.columns]
+    columns = [f"{value}_{y}" for y in years]
+    missing = [pl.lit(None, dtype=dtype).alias(c) for c in columns if c not in wide.columns]
+    return wide.with_columns(missing).select([*index, *columns]).cast({c: dtype for c in columns})

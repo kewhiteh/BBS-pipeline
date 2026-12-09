@@ -143,6 +143,8 @@ def _print_stages(result: PipelineExecutionResult) -> None:
     for key, label in STAGE_LABELS:
         print(f"  {label:<28} {metrics[key]:>12,}")
     print(f"  {'rows in output file':<28} {result.output_rows:>12,}")
+    if result.output_parts > 1:
+        print(f"  {'built in parts':<28} {result.output_parts:>12,}")
     if result.guild_report is not None:
         _print_guilds(result.guild_report)
     print(f"output columns ({len(result.output_columns)}):")
@@ -224,7 +226,11 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "validate":
             print(dump_profile(profile), end="")
             return 0
-        result = run_profile(profile, export=args.command == "run")
+        result = run_profile(
+            profile,
+            export=args.command == "run",
+            progress=lambda line: print(line, file=sys.stderr, flush=True),
+        )
         _print_stages(result)
         for path in result.exported_files:
             print(f"wrote {path}")

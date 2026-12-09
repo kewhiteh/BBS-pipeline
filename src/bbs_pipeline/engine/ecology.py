@@ -24,23 +24,84 @@ from bbs_pipeline.stages.observations import add_rolling_mean, build_matrix, har
 from bbs_pipeline.stages.routes import select_routes
 from bbs_pipeline.stages.runs import select_runs
 from bbs_pipeline.stages.species import apply_guilds, resolve_target_species, subspecies_lump_map
-from bbs_pipeline.usage import check_memory, rss_bytes
+from bbs_pipeline.usage import check_memory, rows_per_part, rows_that_fit, rss_bytes
 
 OBSERVATION_TABLES = ("ten_stop", "fifty_stop")
 MEMORY_SAMPLE_ROWS = 20_000  # rows sized to estimate the output's bytes per row
 
 
 @dataclass(frozen=True)
-class EcologicalEngineResult:
-    """Output bundle from the Polars Ecological Engine."""
+class OutputParts:
+    """The output, built one part (a range of routes) at a time.
 
-    observations_df: pl.DataFrame
+    Used when one pass would not fit in memory (docs/instructions/CHUNKED_BUILDS_PLAN.md).
+    ``matrix_df`` is the narrow observation matrix sorted by route_id, Year, AOU; each
+    part is a contiguous row range of it covering whole routes, so the parts written in
+    order equal the single-pass output.
+    """
+
+    matrix_df: pl.DataFrame
+    sources: dict
+    join_columns: dict[str, list[str]]
+    ranges: list[tuple[int, int]]  # (first row, rows) in matrix_df
+    schema: pl.Schema  # output columns and types; every part is cast to it
+
+    def __len__(self) -> int:
+        return len(self.ranges)
+
+    def routes(self, i: int) -> tuple[str, str]:
+        """First and last route_id of part ``i``."""
+        start, rows = self.ranges[i]
+        ids = self.matrix_df["route_id"]
+        return str(ids[start]), str(ids[start + rows - 1])
+
+    def frame(self, i: int) -> pl.DataFrame:
+        """Build part ``i`` with every join, cast to the output schema."""
+        start, rows = self.ranges[i]
+        lf, _, _ = enrich(self.matrix_df.slice(start, rows).lazy(), self.sources, self.join_columns)
+        df = lf.collect()
+        if df.height != rows:
+            raise AssertionError(
+                f"Joins changed the row count in part {i + 1} ({rows} -> {df.height})."
+            )
+        if df.schema == self.schema:
+            return df
+        return df.cast(dict(self.schema))
+
+
+def part_ranges(route_ids: pl.Series, max_rows: int) -> list[tuple[int, int]]:
+    """Cut sorted ``route_ids`` into row ranges of whole routes, each <= ``max_rows``.
+
+    A route bigger than ``max_rows`` gets a range of its own (the caller checks it fits).
+    """
+    counts = route_ids.rle()  # runs of equal route_id, in order
+    ranges: list[tuple[int, int]] = []
+    start = rows = 0
+    for n in counts.struct.field("len").to_list():
+        if rows and rows + n > max_rows:
+            ranges.append((start, rows))
+            start, rows = start + rows, 0
+        rows += n
+    if rows:
+        ranges.append((start, rows))
+    return ranges
+
+
+@dataclass(frozen=True)
+class EcologicalEngineResult:
+    """Output bundle from the Polars Ecological Engine.
+
+    ``observations_df`` is the whole output, or None when it is built in ``parts``.
+    """
+
+    observations_df: pl.DataFrame | None
     funnel_metrics: FunnelAuditMetrics
     active_joins: list[str]
     # Output columns constant per route or per species (kept by a wide pivot)
     wide_index: list[str] = field(default_factory=list)
     # Species recorded on surviving runs that have no guild row (when a guild file is used)
     species_without_guild: list[dict[str, str]] = field(default_factory=list)
+    parts: OutputParts | None = None
 
 
 def _observations_for_routes(
@@ -83,11 +144,16 @@ def run_ecological_engine(
     guilds: GuildTable | None = None,
     guild_filters: dict[str, list[str]] | None = None,
     export_copies: float = 0.0,
+    allow_parts: bool = False,
+    part_rows: int = 0,
 ) -> EcologicalEngineResult:
     """Execute the stages and return the observation table with stage counts.
 
     ``export_copies``: extra table copies the caller's file write will need (vector
     formats convert through pandas), counted in the memory check before the build.
+    ``allow_parts``: when one pass would not fit (or ``part_rows`` > 0 asks for parts of
+    at most that many rows), return ``parts`` instead of the whole table; the caller
+    builds and writes them one at a time. Without it, the memory check stops the build.
 
     With ``guilds``, the target species are further limited to those passing
     ``guild_filters`` (AND with the species selection), and recorded species that have
@@ -171,18 +237,44 @@ def run_ecological_engine(
     rows, width = sample.height, sample.width
     row_bytes = sample.estimated_size() / rows if rows else 0.0
     del sample
-    if rows:
-        check_memory(
-            zero_filled_matrix_rows, width, row_bytes, in_use=in_use, export_copies=export_copies
-        )
 
-    del matrix_df
-    observations_df = final_lf.collect()
-    final_output_rows = int(observations_df.height)
-    if final_output_rows != zero_filled_matrix_rows:
-        raise AssertionError(
-            f"Joins changed the row count ({zero_filled_matrix_rows} -> {final_output_rows})."
-        )
+    parts = None
+    if allow_parts and rows:
+        fit = rows_that_fit(row_bytes, in_use=in_use, export_copies=export_copies)
+        limit = part_rows
+        if not limit and fit is not None and zero_filled_matrix_rows > fit:
+            # Parts get their own, smaller size: see PART_TABLE_COPIES in usage.py
+            limit = rows_per_part(row_bytes, in_use=in_use, vector=export_copies > 0)
+        if limit and zero_filled_matrix_rows > limit:
+            ranges = part_ranges(matrix_df["route_id"], max(1, limit))
+            largest = max(n for _, n in ranges)
+            check_memory(largest, width, row_bytes, in_use=in_use, export_copies=export_copies)
+            parts = OutputParts(
+                matrix_df=matrix_df,
+                sources=sources,
+                join_columns=protocol.join_columns,
+                ranges=ranges,
+                schema=final_lf.collect_schema(),
+            )
+    if parts is None:
+        if rows:
+            check_memory(
+                zero_filled_matrix_rows,
+                width,
+                row_bytes,
+                in_use=in_use,
+                export_copies=export_copies,
+            )
+        del matrix_df
+        observations_df = final_lf.collect()
+        final_output_rows = int(observations_df.height)
+        if final_output_rows != zero_filled_matrix_rows:
+            raise AssertionError(
+                f"Joins changed the row count ({zero_filled_matrix_rows} -> {final_output_rows})."
+            )
+    else:
+        observations_df = None
+        final_output_rows = zero_filled_matrix_rows  # each part checks its own count
 
     funnel_metrics = FunnelAuditMetrics(
         data_source=data_source,
@@ -202,4 +294,5 @@ def run_ecological_engine(
         active_joins=list(joined),
         species_without_guild=guild_stage.species_without_guild,
         wide_index=wide_index,
+        parts=parts,
     )
