@@ -4,7 +4,7 @@ project: bbs-pipeline
 status: active
 updated: 2026-12-09
 updated_by: claude-code
-base_commit: d035a22
+base_commit: 3db7b97
 ---
 
 > **Authority:** This file supersedes prior chat history and assistant memory.
@@ -38,7 +38,7 @@ base_commit: d035a22
 
 ## Open questions
 - Q-001: What is the scrub's scope — docs only, or code comments and generated files too? — decides: kyle
-- Q-002: When does BBS Phase 2 (full-scope rerun of the 5812 study) start? Parked until after the certificate; notes in `claude/phase2_holes_and_ideas.md` — decides: kyle
+- Q-002: When does BBS Phase 2 (full-scope rerun of the 5812 study) start? Parked until after the certificate; notes in Kyle's GHY 5812 project files (`claude/phase2_holes_and_ideas.md` there — not in this repo) — decides: kyle
 
 ## Proposed (not ratified)
 - P-001: BBS + MAPS integrated analysis — the bird version of co-kriging: dense, shallow BBS counts + sparse, deep MAPS demography — from: kyle — 2026-12-08. Blocked on MAPS data access/digitization.
@@ -57,11 +57,12 @@ base_commit: d035a22
 ## Read for depth
 - `docs/STATUS.md`
 - `CHANGELOG.md`
-- `RESUME.md` (replaced by this STATE.md on pilot, per hard consolidation — everywhere except UPSF)
-- Idea tracker: BBS-pipeline #4, BBS + MAPS #17
+- `docs/RESUME.md` (replaced by this STATE.md on pilot, per hard consolidation — everywhere except UPSF)
+- Idea tracker (Iggy's, in Muse): BBS-pipeline entry #4, BBS + MAPS entry #17
 
 ## Recent changes
 - 2026-12-08: v3.0.0 published by Kyle.
 - 2026-12-08: PR #77 merged (faster GeoPackage writer).
 - 2026-12-08: PR #78 merged (editor split).
 - 2026-12-08: PR #79 merged (type-checking with ty).
+- 2026-12-09: Pointer fixes (RESUME path, tracker reference, Q-002 notes location).
