@@ -27,28 +27,38 @@ def write_output(
     routes_df: pl.DataFrame | pl.LazyFrame | None,
     output: OutputContract,
 ) -> Path:
-    """Write observations to ``output.path``; vector formats get route start points."""
+    """Write observations to ``output.path``; vector formats get route start points.
+
+    Like a build in parts, the file is written to ``part_path`` and renamed when
+    complete, so a failed write leaves any earlier output in place. GeoPackage and
+    FlatGeobuf go to GDAL through Arrow (``write_output_parts`` with one part), which
+    is faster than going through geopandas.
+    """
+    fmt = output.format
+    if fmt in (ExportFormat.GPKG, ExportFormat.FLATGEOBUF):
+        return write_output_parts([observations_df], routes_df, output)
+
     path = Path(output.path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.unlink(missing_ok=True)
-
-    fmt = output.format
-    if fmt == ExportFormat.PARQUET:
-        observations_df.write_parquet(path)
-        return path
-    if fmt == ExportFormat.CSV:
-        observations_df.write_csv(path)
-        return path
-
-    gdf = build_spatial_geodataframe(
-        observations_df, routes_df, overlays=output.overlays, crs=output.crs
-    )
-    if fmt == ExportFormat.GEOPARQUET:
-        gdf.to_parquet(path)
-    elif fmt == ExportFormat.GPKG:
-        gdf.to_file(path, driver="GPKG", layer=output.layer_name)
-    else:
-        gdf.to_file(path, driver=VECTOR_DRIVERS[fmt])
+    temp = part_path(path)
+    temp.unlink(missing_ok=True)
+    try:
+        if fmt == ExportFormat.PARQUET:
+            observations_df.write_parquet(temp)
+        elif fmt == ExportFormat.CSV:
+            observations_df.write_csv(temp)
+        else:
+            gdf = build_spatial_geodataframe(
+                observations_df, routes_df, overlays=output.overlays, crs=output.crs
+            )
+            if fmt == ExportFormat.GEOPARQUET:
+                gdf.to_parquet(temp)
+            else:
+                gdf.to_file(temp, driver=VECTOR_DRIVERS[fmt])
+    except BaseException:
+        temp.unlink(missing_ok=True)
+        raise
+    temp.replace(path)
     return path
 
 
@@ -56,7 +66,7 @@ CSV_PIECE_ROWS = 100_000  # rows written per call when a CSV is written in parts
 
 
 def part_path(path: Path) -> Path:
-    """Where a build in parts writes until it finishes: ``name.part.ext``."""
+    """Where an output is written until it is complete: ``name.part.ext``."""
     return path.with_name(f"{path.stem}.part{path.suffix}")
 
 
