@@ -13,18 +13,18 @@ review), then v3.0.0.
 1-2. Done: bug fixes (kewhiteh/BBS-pipeline#67), CI (#68, #69; #70 moves actions to Node 24).
 3. Done: vector-export memory cut + Run memory check (kewhiteh/BBS-pipeline#71).
 4. Done (PR 4a #73, PR 4b editor): builds in parts. Design note [instructions/CHUNKED_BUILDS_PLAN.md](instructions/CHUNKED_BUILDS_PLAN.md) signed off 2026-12-08 (C1–C5 as recommended); build in two PRs.
-5. v3.0.0 release: move `[Unreleased]` to `[3.0.0]`, tag after Kyle's go-ahead.
+5. v3.0.0 release: changelog done on branch `release-3.0.0` (PR awaiting Kyle). Then Kyle tags `v3.0.0` on main and creates the GitHub release on the website (steps in the PR).
 After v3.0.0: split `ui/app.py`, add a type checker.
 When Kyle reports an editor problem, read `logs/ui_activity.log` first.
 ## Where I left off
-Plan PR 4 done: engine + CLI (kewhiteh/BBS-pipeline#73, merged) and the editor (PR 4b,
-branch `editor-parts`, awaiting Kyle). Next: plan PR 5, the v3.0.0 release. Suggested
-follow-up (Kyle not yet asked): write one-pass GeoPackage/FlatGeobuf through
-`pyogrio.write_arrow` too (10 states 50 s -> 14 s in parts).
+All five plan PRs built; 4a/4b merged (kewhiteh/BBS-pipeline#73, #75). Release PR open:
+CHANGELOG `[3.0.0] - 2026-12-08`; version 3.0.0 was already set. After merge, Kyle tags.
+Suggested follow-ups (not asked yet): one-pass GeoPackage/FlatGeobuf through
+`pyogrio.write_arrow` (faster); split `ui/app.py`; add a type checker.
 Big test runs: use a watchdog (exit at 11 GB), never an unguarded run. WSL swap is 16 GB.
 Every CI workflow edit is a website step for Kyle (no `workflow` token scope).
 ## Checks at stop
-`uv run ruff check .` green; `uv run ruff format --check .` green; `uv run pytest -q` 258 passed; `uv run python scripts/validate_outputs.py` all PASS. 2026-12-08, branch editor-parts.
+`uv run ruff check .` green; `uv run ruff format --check .` green; `uv run pytest -q` 258 passed; `uv run python scripts/validate_outputs.py` all PASS. 2026-12-08, branch release-3.0.0.
 ## Blocked / DECISION needed
 - None.
 ## Read next

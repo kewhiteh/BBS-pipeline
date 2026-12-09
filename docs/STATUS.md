@@ -367,7 +367,9 @@ change that discovers or fixes any of it. The phase plan and its decisions live 
      what fits; global funnel counts, target species, `species_without_guild` and wide
      `Year` columns computed across all chunks; chunks in zero-padded `StateNum` order so
      row order and preview match a single-pass build; equality test vs single-pass.
-  5. v3.0.0 release (CHANGELOG, tag after Kyle's go-ahead).
+  5. v3.0.0 release: CHANGELOG `[3.0.0]` written (2026-12-08, release PR). After it
+     merges, Kyle gives the go-ahead and creates tag `v3.0.0` on main and the GitHub
+     release (website steps: a protected tag needs his account).
   After v3.0.0: split `ui/app.py` into modules, add a type checker.
   Deferred, not bugs: `subspecies_lump_map` computed 3x per run (milliseconds);
   whether `ObsN` can be NULL in `Weather.csv` (check real data before touching `runs.py`).
