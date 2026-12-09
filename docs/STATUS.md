@@ -325,6 +325,7 @@ change that discovers or fixes any of it. The phase plan and its decisions live 
 
 - **CI (2026-12-08).** The workflow is `ci/ci.yml`: on every PR and push to main it runs
   `uv sync --extra dev --locked`, ruff check, ruff format --check and pytest on Python 3.12
+  (ty check is added by Kyle's website edit, 2026-12-08)
   (all offline, on the committed fixture; a clean clone passed 230 tests in 34 s).
   `scripts/validate_outputs.py` is not in CI because it needs the full release in
   `data/raw`; keep running it by hand. GitHub only runs it from
@@ -417,8 +418,14 @@ change that discovers or fixes any of it. The phase plan and its decisions live 
      now come from `bbs_pipeline`. Kept on purpose: `_epsg_code` (unlike
      `normalize_epsg` it doesn't raise, so the projection search can say "not a known
      code") and `RESERVED_COLUMNS` (no library equivalent).
-  3. Type checker (mypy or ty): `src/` first, `ui/` after the split; then a CI step
-     (a website edit for Kyle; drop the stale "Kept in ci/" comment in `ci.yml` then).
+  3. **Done 2026-12-08 (CI step pending Kyle's website edit):** ty 1.3 (Astral, like
+     ruff and uv; chosen over mypy 2.4, which found the same issues, for speed and one
+     toolchain). `uv run ty check` covers `src/` and `ui/` (`[tool.ty]` in
+     pyproject.toml) and passes. Fixed rather than ignored: 16 issues in `src/` (read-only
+     `tables` arguments now `Mapping`; asserts where a one-pass table can't be None;
+     the 3 old `# type: ignore` replaced) and 10 in `ui/` (none changed behaviour; the
+     EPSG catalog now shows "not recorded" when a CRS's area name is missing, not None).
+     Not checked: `tests/` and `scripts/`.
 
 - **Small screens (not urgent, Kyle 2026-11-09).** On a 27" monitor the layout is fine;
   in a narrow window the four Settings cards and the three Build cards get cramped.
@@ -437,7 +444,10 @@ change that discovers or fixes any of it. The phase plan and its decisions live 
 
 ```bash
 uv sync --extra dev
-uv run ruff check . && uv run ruff format --check . && uv run pytest -q
+uv run ruff check .                                   # each check on its own, not chained
+uv run ruff format --check .
+uv run ty check                                       # types, src/ and ui/ (2026-12-08)
+uv run pytest -q
 uv run bbs values --config project.toml routes.bcrs   # codes with names
 uv run streamlit run ui/app.py                        # Build page: named BCRs/strata
 uv run python scripts/validate_outputs.py             # outputs vs the raw release (V1-V7)

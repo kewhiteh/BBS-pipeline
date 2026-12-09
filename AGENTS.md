@@ -13,7 +13,7 @@ Kyle is the author and makes the decisions. The active plan is
 - Joins must not change the row count. Assert it.
 
 ## Process
-- Before every PR, run `uv run ruff check .`, `uv run ruff format --check .`, and `uv run pytest -q`.
+- Before every PR, run `uv run ruff check .`, `uv run ruff format --check .`, `uv run ty check`, and `uv run pytest -q`.
 - **After every change to the code (`src/`, `ui/`, `scripts/`), also run
   `uv run python scripts/validate_outputs.py`** and require all checks to pass (Kyle,
   2026-11-09). If a change makes a check out of date (new output columns, a new source or

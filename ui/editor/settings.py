@@ -173,7 +173,7 @@ def _log_viewer() -> None:
             f"Logged errors ({len(entries)}, newest first{more})",
             list(labels),
             index=None,
-            format_func=labels.get,
+            format_func=lambda n: labels[n],
             key="ui_log_entry",
             placeholder="Choose an error to see its details",
             width=640,

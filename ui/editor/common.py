@@ -8,7 +8,7 @@ import traceback
 import uuid
 from datetime import datetime
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 import streamlit as st
 
@@ -167,7 +167,7 @@ def _pick(
     fmt: Any = str,
     as_int: bool = False,
     help: str | None = None,
-    filter_mode: str = "fuzzy",
+    filter_mode: Literal["fuzzy", "contains", "prefix"] = "fuzzy",
 ) -> list[Any]:
     """Multiselect over ``options``; a text box when no pick list is available."""
     if options is None:
@@ -195,7 +195,7 @@ def _pick(
         format_func=fmt,
         key=key,
         help=help,
-        filter_mode=filter_mode,  # type: ignore[arg-type]
+        filter_mode=filter_mode,
     )
 
 

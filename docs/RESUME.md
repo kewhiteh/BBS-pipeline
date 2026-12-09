@@ -10,15 +10,15 @@ last_audit: none recorded
 ## Next
 v3.0.0 is tagged and released (2026-12-08). Follow-ups after it, in order
 (STATUS.md "Open items", "Follow-ups after v3.0.0", with gotchas):
-1. Done: Arrow vector writes (kewhiteh/BBS-pipeline#77). 2. Split `ui/app.py`: branch
-`split-ui-app`, PR awaiting Kyle. 3. Type checker (src/ first, then ui/; then CI).
+Done: Arrow vector writes (kewhiteh/BBS-pipeline#77), editor split (#78). Type checker
+(ty): branch `type-checker`, PR awaiting Kyle, then his website edit adds it to CI.
 When Kyle reports an editor problem, read `logs/ui_activity.log` first.
 ## Where I left off
 Gemini's five-PR plan is done (kewhiteh/BBS-pipeline#67–#76); v3.0.0 tagged.
 Big test runs: watchdog at 11 GB, never unguarded (WSL swap now 16 GB). CI workflow
 edits are website steps for Kyle (no `workflow` token scope).
 ## Checks at stop
-`uv run ruff check .` green; `uv run ruff format --check .` green; `uv run pytest -q` 266 passed; `uv run python scripts/validate_outputs.py` all PASS. 2026-12-08, branch split-ui-app.
+`uv run ruff check .` green; `uv run ruff format --check .` green; `uv run ty check` green; `uv run pytest -q` 266 passed; `uv run python scripts/validate_outputs.py` all PASS. 2026-12-08, branch type-checker.
 ## Blocked / DECISION needed
 - None.
 ## Read next

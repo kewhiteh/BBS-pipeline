@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
+
 import polars as pl
 
 from bbs_pipeline.contracts import ProtocolConfigContract, StopAggregationMode, TemporalRoutingMode
@@ -133,7 +135,7 @@ def _apply_subspecies_lumping(lf: pl.LazyFrame, mapping: dict[str, str]) -> pl.L
 
 
 def harmonize_observations(
-    tables: dict[str, pl.LazyFrame | pl.DataFrame],
+    tables: Mapping[str, pl.LazyFrame | pl.DataFrame],
     protocol: ProtocolConfigContract,
     lump_subspecies_and_hybrids: bool = True,
 ) -> pl.LazyFrame:
@@ -262,7 +264,7 @@ def add_rolling_mean(lf: pl.LazyFrame, years: int) -> pl.LazyFrame:
 
 
 def historical_species_pool(
-    tables: dict[str, pl.LazyFrame | pl.DataFrame],
+    tables: Mapping[str, pl.LazyFrame | pl.DataFrame],
     lump_subspecies_and_hybrids: bool = True,
 ) -> pl.LazyFrame:
     """Return every (route_id, AOU) ever recorded with a positive count, over all years.
@@ -292,7 +294,7 @@ def historical_species_pool(
 
 
 def build_matrix(
-    tables: dict[str, pl.LazyFrame | pl.DataFrame],
+    tables: Mapping[str, pl.LazyFrame | pl.DataFrame],
     runs_lf: pl.LazyFrame,
     run_obs_lf: pl.LazyFrame,
     count_cols: list[str],

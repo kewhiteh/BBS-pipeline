@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Any, cast
 
 import polars as pl
 
@@ -109,7 +110,8 @@ def area_options(
         return all(not chosen.get(f) or route.get(f) in chosen[f] for f in AREA_FIELDS if f != skip)
 
     return {
-        f: sorted({r[f] for r in routes if r.get(f) is not None and fits(r, f)})  # type: ignore[type-var]
+        # one field's values are all ints or all strings, so they sort
+        f: sorted(cast(set[Any], {r[f] for r in routes if r.get(f) is not None and fits(r, f)}))
         for f in AREA_FIELDS
     }
 

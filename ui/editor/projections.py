@@ -79,7 +79,10 @@ def _epsg_catalog() -> dict[str, tuple[str, str]]:
         auth_name="EPSG", pj_types=[PJType.PROJECTED_CRS, PJType.GEOGRAPHIC_2D_CRS]
     )
     return {
-        f"EPSG:{i.code}": (i.name, i.area_of_use.name if i.area_of_use else "not recorded")
+        f"EPSG:{i.code}": (
+            i.name,
+            (i.area_of_use.name if i.area_of_use else None) or "not recorded",
+        )
         for i in sorted(infos, key=lambda i: int(i.code))
         if not i.deprecated
     }

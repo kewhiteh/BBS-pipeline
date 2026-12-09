@@ -139,6 +139,7 @@ def run_bbs_pipeline(
         )
 
     observations = engine_result.observations_df
+    assert observations is not None  # one pass: the engine returned the whole table
     if output.shape == "wide":
         observations = to_wide(observations, output.wide_value, index=engine_result.wide_index)
     result = PipelineExecutionResult(

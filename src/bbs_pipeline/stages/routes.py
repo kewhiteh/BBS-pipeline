@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 
 import polars as pl
@@ -35,7 +36,7 @@ class RouteSelection:
 
 def select_routes(
     routes_lf: pl.LazyFrame,
-    tables: dict[str, pl.LazyFrame | pl.DataFrame],
+    tables: Mapping[str, pl.LazyFrame | pl.DataFrame],
     protocol: ProtocolConfigContract,
 ) -> RouteSelection:
     """Apply the route filters; a filter on a missing column raises."""
