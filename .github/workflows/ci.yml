@@ -1,6 +1,5 @@
-# GitHub Actions CI for BBS-pipeline. Lives at .github/workflows/ci.yml.
-# Kept in ci/ until Kyle moves it there: the agent token can't push workflow files
-# (no "workflow" scope), so the move is a website step (docs/STATUS.md, "CI").
+# GitHub Actions CI for BBS-pipeline: lint, format, types and tests on every PR and push
+# to main. Only Kyle can edit this file (the agent token has no "workflow" scope).
 # scripts/validate_outputs.py is not run: it needs the full release in data/raw.
 name: CI
 
@@ -28,5 +27,7 @@ jobs:
         run: uv run ruff check .
       - name: Format
         run: uv run ruff format --check .
+      - name: Types
+        run: uv run ty check
       - name: Tests
         run: uv run pytest -q
