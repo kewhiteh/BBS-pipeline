@@ -157,8 +157,13 @@ Parquet 0.96–1.80x, GeoPackage 2.26–3.31x the part's table.
 
 Known limits: a build killed from outside (out of memory, power) leaves
 `<name>.part.<ext>`, which the next run of the same output replaces; an ordinary error
-removes it. The editor part (spinner text, result line, `part_rows` under More) is the
-next PR.
+removes it.
+
+**Editor (2026-12-08, PR 4b):** while a Run builds in parts, a line under the buttons
+says "Building part 3 of 9 (routes …)"; each part is an activity-log `progress` entry
+("Run: part 3 of 9 …"); the result line adds "Built in N parts."; `result` log entries
+carry `output_parts`. Output card: **More: build in parts** with "Rows per part" (0 =
+automatic); for GeoJSON a note instead. Checked in headless Chromium (fixture, 4 parts).
 
 ## Decisions for Kyle
 
