@@ -5,6 +5,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+- Changed: GeoPackage and FlatGeobuf files are written through Arrow straight to GDAL,
+  about 4x faster (10 states, everything on: 51 s -> 12 s), same file and memory.
+- Changed: every output is written to `<name>.part.<ext>` and renamed when complete, so
+  a failed write keeps the earlier file (builds in parts already did).
+- Changed: overlay polygon files are read once per build, not once per part.
+
 ## [3.0.0] - 2026-12-08
 
 The v3 rewrite: a clean-room pipeline from the USGS BBS release to analysis-ready

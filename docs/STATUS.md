@@ -398,12 +398,13 @@ change that discovers or fixes any of it. The phase plan and its decisions live 
   and "Builds in parts").
 
 - **Follow-ups after v3.0.0 (Kyle, 2026-12-08; notes from an outside review by Gemini):**
-  1. One-pass GeoPackage / FlatGeobuf through `pyogrio.write_arrow` (10 states 50 s ->
-     14 s in parts). In the same PR: build route points and overlays once, not per part
-     (`_write_parts` calls `build_spatial_geodataframe` per part, so overlay files are
-     read and an STRtree built 11 times in an 11-part build); and write one-pass output
-     to `<name>.part.<ext>` then rename, as parts do (`write_output` deletes the old file
-     first, so a crash mid-write loses it).
+  1. **Done 2026-12-08:** one-pass GeoPackage / FlatGeobuf through
+     `pyogrio.write_arrow`; overlays read, reprojected and indexed once per build
+     (`geometry._overlay_index`, cached on path + modification time + column + CRS);
+     every one-pass write goes to `<name>.part.<ext>` and is renamed when complete.
+     H13, one pass, GeoPackage: 10 states 50.8 -> 12.3 s (peak 9.18 -> 9.24 GB, file
+     identical); 15 states 83 -> 18 s (peak 12.6 -> 12.8 GB). Tests:
+     `tests/test_arrow_writes.py`.
   2. Split `ui/app.py` (2,720 lines). Gotcha: `ERROR_LOG` / `ACTIVITY_LOG` are read from
      the environment at import; that only isolates tests because AppTest re-runs
      `ui/app.py` each time. In an imported module they must be read when used, or tests

@@ -8,17 +8,17 @@ last_audit: none recorded
 ---
 # Resume
 ## Next
-1. Kyle merges the release PR (branch `release-3.0.0`), then tags `v3.0.0` and publishes
-   the GitHub release on the website (steps in the PR).
-2. Follow-ups, in order: one-pass vector writes via Arrow; split `ui/app.py`; type
-   checker. Details and gotchas: STATUS.md "Open items", "Follow-ups after v3.0.0".
+v3.0.0 is tagged and released (2026-12-08). Follow-ups after it, in order
+(STATUS.md "Open items", "Follow-ups after v3.0.0", with gotchas):
+1. One-pass vector writes via Arrow: branch `arrow-vector-writes`, PR awaiting Kyle.
+2. Split `ui/app.py`. 3. Type checker (src/ first, then ui/; then a CI step).
 When Kyle reports an editor problem, read `logs/ui_activity.log` first.
 ## Where I left off
-Gemini's five-PR plan is done (kewhiteh/BBS-pipeline#67–#75). Release PR open.
+Gemini's five-PR plan is done (kewhiteh/BBS-pipeline#67–#76); v3.0.0 tagged.
 Big test runs: watchdog at 11 GB, never unguarded (WSL swap now 16 GB). CI workflow
 edits are website steps for Kyle (no `workflow` token scope).
 ## Checks at stop
-`uv run ruff check .` green; `uv run ruff format --check .` green; `uv run pytest -q` 258 passed; `uv run python scripts/validate_outputs.py` all PASS. 2026-12-08, branch release-3.0.0.
+`uv run ruff check .` green; `uv run ruff format --check .` green; `uv run pytest -q` 266 passed; `uv run python scripts/validate_outputs.py` all PASS. 2026-12-08, branch arrow-vector-writes.
 ## Blocked / DECISION needed
 - None.
 ## Read next
