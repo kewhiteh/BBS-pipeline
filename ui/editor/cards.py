@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 import polars as pl
 import streamlit as st
@@ -61,7 +61,7 @@ def _narrow(label: str, current: list[Any], options: list[Any], key: str, why: s
     return keep
 
 
-def _area_choices(rt: dict[str, Any], names: dict[int, Any], regions: Any) -> dict[str, list[Any]]:
+def _area_choices(rt: dict[str, Any], names: dict[Any, Any], regions: Any) -> dict[str, list[Any]]:
     """Current area picks: this rerun's widget values where set, else the draft's."""
     try:
         states = resolve_states(rt["states"], regions) if rt["states"] else []
@@ -229,7 +229,7 @@ def _study_area_card(p: dict[str, Any], v: ProfileValues | None) -> None:
             per = sorted(counts["Stratum"].items(), key=lambda kv: -kv[1])
             st.caption(
                 "Routes per stratum with the other picks: "
-                + "; ".join(f"{v.label('Stratum', c)}: {n}" for c, n in per)
+                + "; ".join(f"{v.label('Stratum', cast(int, c))}: {n}" for c, n in per)
             )
         rt["route_ids"] = _pick(
             "Route ids (only routes that fit the states, BCRs and strata)",
@@ -590,7 +590,7 @@ def _output_path_picker(out: dict[str, Any]) -> str:
         "Format",
         extensions,
         extensions.index(suffix) if suffix in extensions else None,
-        format_func=labels.get,
+        format_func=lambda e: labels[e],
         key="ui_output_format",
         help="GIS formats include each route's start point; CSV and Parquet are plain tables.",
     )
@@ -667,10 +667,10 @@ def _output_card(p: dict[str, Any]) -> None:
                 "Value in each year column",
                 wide_values,
                 wide_values.index(out["wide_value"]),
-                format_func={
+                format_func=lambda v: {
                     "route_total": "That year's count",
                     "rolling_mean": "Rolling mean (N under Survey Period & Protocol)",
-                }.get,
+                }[v],
                 key="ui_wide_value",
             )
     with file_col:
@@ -831,7 +831,7 @@ def _inspect_run_section(profile: RunProfile | None, stamp: tuple) -> None:
             _store_result(current, {**result, "usage": usage.as_dict()}, usage)
             st.session_state["ran"] = True
             _log_result("Run", st.session_state["last_result"])
-        elif inspect_clicked and profile is not None:
+        elif inspect_clicked and profile is not None and current is not None:
             _action("Inspect")
             with measure(_memory_sampler("Inspect")) as usage:
                 result = _inspect(current, stamp)

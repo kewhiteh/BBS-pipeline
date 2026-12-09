@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 import polars as pl
 import streamlit as st
@@ -603,7 +603,8 @@ def _gw_check_table(draft: dict[str, Any]) -> None:
         column_config=config,
         height=min(38 * (len(rows) + 1) + 3, 560),
     )
-    _apply_table_edits(draft, rows, edited)
+    # data_editor returns the type it was given (Polars); its annotation says pandas
+    _apply_table_edits(draft, rows, cast(pl.DataFrame, edited))
 
 
 def _gw_save_controls(gw: dict[str, Any], draft: dict[str, Any], checks: Any) -> None:

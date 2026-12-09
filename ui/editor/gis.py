@@ -9,6 +9,7 @@ from typing import Any
 
 import geopandas as gpd
 import pyogrio
+import pyogrio.errors
 import streamlit as st
 from editor.common import _input_error, _log_failure, _show
 
