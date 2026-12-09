@@ -88,7 +88,7 @@ change that discovers or fixes any of it. The phase plan and its decisions live 
   now points `BBS_UI_ERROR_LOG` at each test's temp folder; the editor reads that
   variable, else `logs/ui_errors.log`. Check: the log's size is unchanged after
   `uv run pytest -q`. Old entries can be cleared with the Error Log's Clear button.
-- **Output projection list** (`CRS_CHOICES` in `ui/app.py`): EPSG:4326, 4269, 5070,
+- **Output projection list** (`CRS_CHOICES` in `ui/editor/projections.py`): EPSG:4326, 4269, 5070,
   32119 (NC State Plane, meters), 3857, plus "Other" for any EPSG code. The v2 GUI
   offered 4326, 5070, 3857 and `nc_state_plane`. The v3 config takes EPSG codes only,
   so NC State Plane is listed as EPSG:32119. The projection, layer name and overlays are
@@ -217,8 +217,9 @@ change that discovers or fixes any of it. The phase plan and its decisions live 
 - **One accent colour.** Streamlit has a single `primaryColor`, so sliders, radios,
   toggles and the Run button share the brick red; separate colours would need CSS.
 - **Restart Streamlit after pulling or switching branches.** A running server reruns
-  `ui/app.py` but keeps the `bbs_pipeline` modules and cached pick lists it already
-  loaded, so new app code can crash against old library code (a full red error page).
+  `ui/app.py` (and reloads changed `ui/editor/` modules) but keeps the `bbs_pipeline`
+  modules and cached pick lists it already loaded, so new app code can crash against old
+  library code (a full red error page).
   Ctrl+C, then `uv run streamlit run ui/app.py`.
 - Overlays match routes by **intersection** with the start point. A start point on a
   shared border, or in overlapping polygons, takes the **first** matching polygon's label;
@@ -370,7 +371,7 @@ change that discovers or fixes any of it. The phase plan and its decisions live 
   5. v3.0.0 release: CHANGELOG `[3.0.0]` written (2026-12-08, release PR). After it
      merges, Kyle gives the go-ahead and creates tag `v3.0.0` on main and the GitHub
      release (website steps: a protected tag needs his account).
-  After v3.0.0: split `ui/app.py` into modules, add a type checker.
+  After v3.0.0: split `ui/app.py` into modules (done), add a type checker.
   Deferred, not bugs: `subspecies_lump_map` computed 3x per run (milliseconds);
   whether `ObsN` can be NULL in `Weather.csv` (check real data before touching `runs.py`).
 
@@ -405,11 +406,17 @@ change that discovers or fixes any of it. The phase plan and its decisions live 
      H13, one pass, GeoPackage: 10 states 50.8 -> 12.3 s (peak 9.18 -> 9.24 GB, file
      identical); 15 states 83 -> 18 s (peak 12.6 -> 12.8 GB). Tests:
      `tests/test_arrow_writes.py`.
-  2. Split `ui/app.py` (2,720 lines). Gotcha: `ERROR_LOG` / `ACTIVITY_LOG` are read from
-     the environment at import; that only isolates tests because AppTest re-runs
-     `ui/app.py` each time. In an imported module they must be read when used, or tests
-     write to the real `logs/`. Also import `FIFTY_STOP_FIRST_YEAR`, the format tables
-     and `normalize_epsg` from `bbs_pipeline` instead of the copies in `ui/`.
+  2. **Done 2026-12-08:** `ui/app.py` (2,720 lines) split into `ui/app.py` (entry point,
+     ~190 lines) and `ui/editor/` (common, cards, settings, projections, gis, profiles,
+     guild; module map in `ui/app.py`'s docstring). No behaviour change: same functions,
+     each defined once (checked with `ast`); 63 editor tests and a headless-browser
+     pass over all three pages plus Inspect. Log paths are now functions
+     (`error_log()`, `activity_log()`) read when used, and the tests' real-`logs/`
+     isolation was checked (no writes). The editor calls `pipeline.run_profile` through
+     the module so tests can stub it. `FIFTY_STOP_FIRST_YEAR` and the vector suffixes
+     now come from `bbs_pipeline`. Kept on purpose: `_epsg_code` (unlike
+     `normalize_epsg` it doesn't raise, so the projection search can say "not a known
+     code") and `RESERVED_COLUMNS` (no library equivalent).
   3. Type checker (mypy or ty): `src/` first, `ui/` after the split; then a CI step
      (a website edit for Kyle; drop the stale "Kept in ci/" comment in `ci.yml` then).
 
