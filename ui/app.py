@@ -1610,6 +1610,26 @@ def _output_card(p: dict[str, Any]) -> None:
             "version, and the counts after each filter, so the file can be traced and "
             "rebuilt.",
         )
+        with st.expander("More: build in parts", key="ui_more_parts"):
+            if ext == ".geojson":
+                out["part_rows"] = 0
+                st.caption(
+                    "GeoJSON is written in one pass; use GeoPackage or Parquet for "
+                    "builds too big for memory."
+                )
+            else:
+                out["part_rows"] = int(
+                    st.number_input(
+                        "Rows per part",
+                        min_value=0,
+                        value=int(out.get("part_rows", 0)),
+                        step=500_000,
+                        key="ui_part_rows",
+                        help="0 = automatic: a build too big for memory is built and written "
+                        "in parts, a range of routes at a time, with the same file as one "
+                        "pass. Set a number to always use parts of at most that many rows.",
+                    )
+                )
 
     if ext in VECTOR_EXTENSIONS:
         with st.expander(f"Projection, layer name and overlays · {out['crs']}", key="ui_more_gis"):
@@ -1628,7 +1648,9 @@ def _show_result(res: dict[str, Any]) -> None:
     metrics = res["funnel_metrics"]
     st.caption(f"Data source: {metrics['data_source']}")
     if st.session_state.get("last_usage"):
-        st.caption(st.session_state["last_usage"])
+        parts = res.get("output_parts", 1)
+        built = f" Built in {parts} parts." if parts > 1 else ""
+        st.caption(st.session_state["last_usage"] + built)
     stages = pl.DataFrame(
         {
             "stage": [label for _, label in STAGE_LABELS] + ["rows in output file"],
@@ -1684,6 +1706,7 @@ def _log_result(action: str, res: dict[str, Any]) -> None:
         output_columns=res.get("output_columns"),
         exported_files=res.get("exported_files"),
         guild_report=res.get("guild_report"),
+        output_parts=res.get("output_parts", 1),
     )
 
 
@@ -1723,8 +1746,15 @@ def _inspect_run_section(profile: RunProfile | None, stamp: tuple) -> None:
     try:
         if run_clicked and profile is not None:
             _action("Run")
+            note = st.empty()
+
+            def _part(line: str) -> None:  # a build in parts: say which part, and log it
+                note.caption(f"Building {line}…")
+                _activity("progress", f"Run: {line}")
+
             with st.spinner("Running..."), measure(_memory_sampler("Run")) as usage:
-                result = run_profile(profile).model_dump(mode="json")
+                result = run_profile(profile, progress=_part).model_dump(mode="json")
+            note.empty()
             _store_result(current, {**result, "usage": usage.as_dict()}, usage)
             st.session_state["ran"] = True
             _log_result("Run", st.session_state["last_result"])

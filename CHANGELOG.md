@@ -31,6 +31,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   not GeoJSON). `output.part_rows` sets the part size by hand (0 = automatic). The file
   is written as `<name>.part.<ext>` and renamed when complete.
 - Changed: Inspect on a vector output sizes the build like the Run.
+- Added (editor): a build in parts shows the part it is on and "Built in N parts"; the
+  part size is under Output > More: build in parts; each part is in the activity log.
 - Changelog started 2026-11-07; earlier history is in git log.
 
 Tags v1.0.0 and v2.0.0-rc1 below are from the legacy (pre-v3) code, not the current tree (Kyle, 2026-11-07).
