@@ -191,6 +191,14 @@ change that discovers or fixes any of it. The phase plan and its decisions live 
 
 ## Known limitations / workarounds
 
+- **Builds in parts (2026-12-08).** A build too big for one pass is built and written
+  in parts (`output.part_rows`, 0 = automatic); see
+  [instructions/CHUNKED_BUILDS_PLAN.md](instructions/CHUNKED_BUILDS_PLAN.md), "As Built".
+  GeoJSON can't be written in parts (use GeoPackage or Parquet). A build killed from
+  outside leaves `<name>.part.<ext>`; delete it or rerun. GeoParquet parts rely on a
+  private geopandas helper. Editor support is the next PR (until then the editor builds
+  in parts automatically but shows no part count).
+
 - **FlatGeobuf can't hold a route with no coordinates (found 2026-12-08).** GDAL's
   FlatGeobuf writer refuses a NULL geometry while it builds its spatial index, so a
   `.fgb` Run fails if any selected route lacks a start point (the release has none
@@ -351,7 +359,9 @@ change that discovers or fixes any of it. The phase plan and its decisions live 
   2. CI: **done**, kewhiteh/BBS-pipeline#68 and #69 (path fix), #70 (Node 24 actions).
   3. Vector-export memory cut and the memory check for Run: **done 2026-12-08** (see
      Known limitations, "Memory check").
-  4. Whole-country chunked builds. Design note (signed off 2026-12-08, C1–C5 as recommended):
+  4. Whole-country builds in parts: engine + CLI **built 2026-12-08** (all states now
+     complete in every format but GeoJSON; numbers in the plan's "As Built"); editor next.
+     Design note (signed off 2026-12-08, C1–C5 as recommended):
      [instructions/CHUNKED_BUILDS_PLAN.md](instructions/CHUNKED_BUILDS_PLAN.md). It covers: Inspect and Run agree on
      what fits; global funnel counts, target species, `species_without_guild` and wide
      `Year` columns computed across all chunks; chunks in zero-padded `StateNum` order so

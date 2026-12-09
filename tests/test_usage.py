@@ -69,7 +69,7 @@ def test_check_memory_counts_a_vector_write(monkeypatch) -> None:
     usage.check_memory(3_600_000, 151, row_bytes, in_use=2 * gb)
 
 
-def test_run_passes_export_copies_only_for_vector_files(tmp_path, monkeypatch) -> None:
+def test_vector_files_are_sized_with_the_export_copy(tmp_path, monkeypatch) -> None:
     from pathlib import Path
 
     from bbs_pipeline.config import profile_from_data
@@ -104,4 +104,5 @@ def test_run_passes_export_copies_only_for_vector_files(tmp_path, monkeypatch) -
     run("o.gpkg", export=True)
     run("o.gpkg", export=False)
     run("o.parquet", export=True)
-    assert seen == [1.0, 0.0, 0.0]
+    # Inspect sizes a vector build like its Run, so both agree on parts (2026-12-08)
+    assert seen == [1.0, 1.0, 0.0]

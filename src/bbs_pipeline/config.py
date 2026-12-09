@@ -217,6 +217,7 @@ class OutputSection(_Section):
     manifest: bool = True
     shape: Literal["long", "wide"] = "long"
     wide_value: Literal["route_total", "rolling_mean"] = "route_total"
+    part_rows: int = Field(default=0, ge=0)
 
     @field_validator("crs", mode="before")
     @classmethod
