@@ -112,6 +112,54 @@ applies per slice, not to the whole table.
 - **Manifest:** adds `"slices": 9` and the rows per slice. Stage counts are the global
   ones.
 
+## As Built (Engine and CLI, 2026-12-08)
+
+Where the build differs from the plan above, and what was measured.
+
+- **Slices are cut from the narrow matrix.** The plan counted rows per route without
+  building them. The engine already builds the narrow matrix (before the joins add the
+  wide columns) once, sorted by `route_id, Year, AOU`, and for all states it is small
+  (memory in use ~4.2 GB after it). So parts are row ranges of that matrix covering whole
+  routes (`part_ranges`), and only the joins, the wide pivot and the write run per part
+  (`OutputParts.frame`). Rows per route come from the sorted matrix; no second pass.
+- **The setting is `output.part_rows`** (C2 said `slice_rows`; renamed to match the UI
+  word "part", C5). 0 = automatic. GeoJSON with `part_rows` is a profile error; an
+  automatic GeoJSON build that doesn't fit is still stopped by the memory check.
+- **Inspect** sizes a vector build with the write's extra copy, like the Run, so both
+  agree on the parts.
+- **Vector formats** stream parts to GDAL with `pyogrio.write_arrow` (GeoPackage,
+  FlatGeobuf). This is faster as well as smaller: 10 states GeoPackage 50 s -> 14 s.
+  GeoParquet uses `ParquetWriter` with the table geopandas' own (private) helper
+  `geopandas.io.arrow._geopandas_to_arrow` makes, minus the bounding box. A geopandas
+  upgrade could move that helper; `test_parts.py` would catch it.
+- **CSV parts are written 100,000 rows per call**: writing a 2.3 M-row part to an open
+  file built the whole text in memory first (the all-states CSV hit 11 GB).
+- **Part size (automatic):** at most half the memory left after the fixed cost, at
+  2.0x the part's table (Parquet, CSV) or 3.5x (vector), constants in `usage.py`. The
+  first version sized parts with the one-pass copies, made ~4.6 M-row parts, and an
+  all-states GeoPackage run ran WSL out of memory twice (2026-12-08). WSL swap was then
+  raised from 4 to 16 GB (`C:\Users\kewhi\.wslconfig`, Kyle).
+
+Measured, H13 profile, all states 1966–2025 (13,722,256 rows × 151 columns, 1,209
+bytes/row), automatic parts, run with a watchdog that exits at 11 GB:
+
+| Format | Parts | Peak memory | Time | File |
+|---|---|---|---|---|
+| CSV | 6 | 8.3 GB | 8 s | 5.8 GB |
+| Parquet | 6 | 10.2 GB | 15 s | 64 MB |
+| GeoPackage | 11 | 9.0 GB | 67 s | 5.9 GB |
+| GeoParquet | 11 | (not recorded) | 21 s | 87 MB |
+
+Equality: fixture, 5 formats × long/wide with rolling mean and overlays, parts vs one
+pass identical (`tests/test_parts.py`); real data, 10 states (2,561,240 rows) Parquet and
+GeoPackage identical in 4 parts. Peak per part over the fixed cost, 1.5 M-row parts:
+Parquet 0.96–1.80x, GeoPackage 2.26–3.31x the part's table.
+
+Known limits: a build killed from outside (out of memory, power) leaves
+`<name>.part.<ext>`, which the next run of the same output replaces; an ordinary error
+removes it. The editor part (spinner text, result line, `part_rows` under More) is the
+next PR.
+
 ## Decisions for Kyle
 
 | # | Question | Decision (Kyle accepted the recommendation, 2026-12-08) |

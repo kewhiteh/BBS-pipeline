@@ -26,6 +26,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   are now stored as integers instead of decimals, matching Parquet.
 - Changed: a Run writing a vector file now checks memory for the write too, and stops
   before running out, suggesting Parquet or CSV.
+- Added: builds too big for memory are built and written in parts, so a whole-country
+  build with everything on completes (CSV, Parquet, GeoPackage, GeoParquet, FlatGeobuf;
+  not GeoJSON). `output.part_rows` sets the part size by hand (0 = automatic). The file
+  is written as `<name>.part.<ext>` and renamed when complete.
+- Changed: Inspect on a vector output sizes the build like the Run.
 - Changelog started 2026-11-07; earlier history is in git log.
 
 Tags v1.0.0 and v2.0.0-rc1 below are from the legacy (pre-v3) code, not the current tree (Kyle, 2026-11-07).
