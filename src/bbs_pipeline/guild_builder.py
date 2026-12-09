@@ -309,6 +309,7 @@ def recorded_species(profile: RunProfile) -> pl.DataFrame:
         data_source=sources.source,
     )
     index = SpeciesIndex.from_species(sources.tables["species"].collect())
+    assert result.observations_df is not None  # no allow_parts: always the whole table
     counts = (
         result.observations_df.filter(pl.col("route_total") > 0)
         .group_by("AOU")

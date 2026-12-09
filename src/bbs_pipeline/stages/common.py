@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import cast
+
 import polars as pl
 
 # First year with 50-stop (per-stop) counts
@@ -19,9 +21,10 @@ def match_return_type[FrameT: (pl.DataFrame, pl.LazyFrame)](
     result_lf: pl.LazyFrame,
     original: FrameT,
 ) -> FrameT:
+    # The checker can't tie isinstance to FrameT's constraints, hence the casts
     if isinstance(original, pl.DataFrame):
-        return result_lf.collect()
-    return result_lf
+        return cast(FrameT, result_lf.collect())
+    return cast(FrameT, result_lf)
 
 
 def normalize_canonical_keys[FrameT: (pl.DataFrame, pl.LazyFrame)](

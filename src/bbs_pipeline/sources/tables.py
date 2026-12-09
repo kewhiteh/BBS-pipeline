@@ -12,6 +12,7 @@ import io
 import zipfile
 from collections.abc import Iterator
 from pathlib import Path
+from typing import cast
 
 import polars as pl
 
@@ -134,7 +135,7 @@ def _cast_expr(col: str, kind: object) -> pl.Expr:
         return pl.col(col).str.zfill(5)
     if kind == UPPER:
         return pl.col(col).str.to_uppercase()
-    return pl.col(col).cast(kind, strict=True)  # type: ignore[arg-type]
+    return pl.col(col).cast(cast(pl.DataType, kind), strict=True)
 
 
 def cast_table(df: pl.DataFrame, table: str, source: str) -> pl.DataFrame:
@@ -166,10 +167,9 @@ def cast_table(df: pl.DataFrame, table: str, source: str) -> pl.DataFrame:
         except pl.exceptions.InvalidOperationError as exc:
             sample = (
                 df.filter(
-                    pl.col(col).cast(kind, strict=False).is_null() & pl.col(col).is_not_null()
-                )[  # type: ignore[arg-type]
-                    col
-                ]
+                    pl.col(col).cast(cast(pl.DataType, kind), strict=False).is_null()
+                    & pl.col(col).is_not_null()
+                )[col]
                 .head(5)
                 .to_list()
             )

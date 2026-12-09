@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 
 import polars as pl
@@ -105,7 +106,7 @@ class EcologicalEngineResult:
 
 
 def _observations_for_routes(
-    tables: dict[str, pl.LazyFrame | pl.DataFrame], runs_lf: pl.LazyFrame
+    tables: Mapping[str, pl.LazyFrame | pl.DataFrame], runs_lf: pl.LazyFrame
 ) -> dict[str, pl.LazyFrame | pl.DataFrame]:
     """The tables, with the observation tables limited to routes that have surviving runs.
 
@@ -137,7 +138,7 @@ def _observations_for_routes(
 
 
 def run_ecological_engine(
-    tables: dict[str, pl.LazyFrame | pl.DataFrame],
+    tables: Mapping[str, pl.LazyFrame | pl.DataFrame],
     species: SpeciesSelectionContract,
     protocol: ProtocolConfigContract,
     data_source: str = "cache",

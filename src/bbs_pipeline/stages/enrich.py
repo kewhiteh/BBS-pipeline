@@ -7,6 +7,7 @@ side with duplicate keys raises, so no join can multiply rows.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 
 import polars as pl
@@ -93,7 +94,10 @@ def apply_joins(
                 c
                 for c in columns
                 if not (
-                    c in owner and source is not None and sources[owner[c]].frame is source.frame
+                    c in owner
+                    and source is not None
+                    and (earlier := sources[owner[c]]) is not None
+                    and earlier.frame is source.frame
                 )
             ]
         if not columns:
@@ -132,7 +136,7 @@ def join_sources(
     routes_lf: pl.LazyFrame,
     weather_lf: pl.LazyFrame,
     target_species_lf: pl.LazyFrame,
-    tables: dict[str, pl.LazyFrame | pl.DataFrame],
+    tables: Mapping[str, pl.LazyFrame | pl.DataFrame],
     guild_join_df: pl.DataFrame | None,
     guild_traits: list[str],
 ) -> dict[str, JoinSource | None]:

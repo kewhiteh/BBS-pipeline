@@ -10,7 +10,7 @@ from __future__ import annotations
 import os
 import threading
 import time
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Generator
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 
@@ -66,7 +66,7 @@ def measure(
     on_sample: Callable[[float, int], None] | None = None,
     every_s: float = 5.0,
     poll_s: float = 0.25,
-) -> Iterator[Usage]:
+) -> Generator[Usage]:
     """Track elapsed time and peak memory; call on_sample(elapsed_s, rss) every every_s.
 
     on_sample runs on a background thread, so it must not touch Streamlit state.

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 
 import polars as pl
@@ -62,7 +63,7 @@ def filter_target_species[FrameT: (pl.DataFrame, pl.LazyFrame)](
 
 
 def subspecies_lump_map(
-    tables: dict[str, pl.LazyFrame | pl.DataFrame], lump: bool
+    tables: Mapping[str, pl.LazyFrame | pl.DataFrame], lump: bool
 ) -> dict[str, str]:
     """Form AOU -> species AOU, derived from the release's species list (empty when off)."""
     if not lump:
