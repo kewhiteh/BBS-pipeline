@@ -393,12 +393,24 @@ change that discovers or fixes any of it. The phase plan and its decisions live 
   (then H9). The working copy lives in the browser session only: Save before closing.
   Kyle's research guild file comes after it; H9 waits for that.
 
-- H13 memory: count the file write (GeoPackage via geopandas) in the estimate for Run.
-  The remaining cost is the left joins that add the columns (~1.4–1.8x the table on top
-  of it); merging same-key joins first was tried and saved nothing (6.60 -> 6.54 GB).
-- Future (Kyle 2026-11-09: wanted on principle, not needed for current analyses):
-  whole-country builds with everything on (~14 M rows x 151 columns), by writing the
-  output in chunks of states.
+- H13 memory (count the file write in Run's estimate) and whole-country builds: **done
+  2026-12-08** (kewhiteh/BBS-pipeline#71, #73, #75; Known limitations, "Memory check"
+  and "Builds in parts").
+
+- **Follow-ups after v3.0.0 (Kyle, 2026-12-08; notes from an outside review by Gemini):**
+  1. One-pass GeoPackage / FlatGeobuf through `pyogrio.write_arrow` (10 states 50 s ->
+     14 s in parts). In the same PR: build route points and overlays once, not per part
+     (`_write_parts` calls `build_spatial_geodataframe` per part, so overlay files are
+     read and an STRtree built 11 times in an 11-part build); and write one-pass output
+     to `<name>.part.<ext>` then rename, as parts do (`write_output` deletes the old file
+     first, so a crash mid-write loses it).
+  2. Split `ui/app.py` (2,720 lines). Gotcha: `ERROR_LOG` / `ACTIVITY_LOG` are read from
+     the environment at import; that only isolates tests because AppTest re-runs
+     `ui/app.py` each time. In an imported module they must be read when used, or tests
+     write to the real `logs/`. Also import `FIFTY_STOP_FIRST_YEAR`, the format tables
+     and `normalize_epsg` from `bbs_pipeline` instead of the copies in `ui/`.
+  3. Type checker (mypy or ty): `src/` first, `ui/` after the split; then a CI step
+     (a website edit for Kyle; drop the stale "Kept in ci/" comment in `ci.yml` then).
 
 - **Small screens (not urgent, Kyle 2026-11-09).** On a 27" monitor the layout is fine;
   in a narrow window the four Settings cards and the three Build cards get cramped.
