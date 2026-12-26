@@ -38,7 +38,6 @@ base_commit: 55d9f8b
 
 ## Open questions
 - Q-001: What is the scrub's scope — docs only, or code comments and generated files too? — decides: kyle
-- Q-002: When does BBS Phase 2 (full-scope rerun of the 5812 study) start? Parked until after the certificate; notes in Kyle's GHY 5812 project files (`claude/phase2_holes_and_ideas.md` there — not in this repo) — decides: kyle
 - Q-003: Should every run manifest also carry the release citation string next to the DOI? — kyle
 
 ## Proposed (not ratified)
@@ -64,9 +63,9 @@ base_commit: 55d9f8b
 - Idea tracker (Iggy's, in Muse): BBS-pipeline entry #4, BBS + MAPS entry #17
 
 ## Recent changes
+- 2026-12-25: kyle closed Q-002 as already decided, ratified: pr#85
 - 2026-12-25: kyle closed P-001 as already handled or no longer needed, ratified: pr#84
 - 2026-12-12: Duet research backlog report filed as proposals/questions (2 P, 1 Q) — from: claude-duet via iggy
 - 2026-12-08: v3.0.0 published by Kyle.
 - 2026-12-08: PR #77 merged (faster GeoPackage writer).
 - 2026-12-08: PR #78 merged (editor split).
-- 2026-12-08: PR #79 merged (type-checking with ty).
