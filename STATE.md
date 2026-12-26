@@ -2,8 +2,8 @@
 schema: cross-model-state/v1
 project: bbs-pipeline
 status: active
-updated: 2026-12-12
-updated_by: iggy
+updated: 2026-12-25
+updated_by: claude-duet
 base_commit: 55d9f8b
 ---
 
@@ -42,9 +42,9 @@ base_commit: 55d9f8b
 - Q-003: Should every run manifest also carry the release citation string next to the DOI? — kyle
 
 ## Proposed (not ratified)
-- P-001: BBS + MAPS integrated analysis — the bird version of co-kriging: dense, shallow BBS counts + sparse, deep MAPS demography — from: kyle — 2026-12-08. Blocked on MAPS data access/digitization.
 - P-002: Before public release, add a README "Data source and credit" section: 2026 BBS release citation (doi:10.5066/P144YU3S, year 2026), volunteer acknowledgement, no-endorsement and no-liability disclaimer, and a line that code is MIT while BBS data and fixtures are CC0 — release metadata asks for citation and acknowledgement; repo has none — from: claude-duet 2026-12-12
 - P-003: Add a short notice in tests/fixtures/real/ saying the files are a 12-route NC subset of doi:10.5066/P144YU3S, not the official release, CC0 — fixtures keep official file names — from: claude-duet 2026-12-12
+<!-- Closed by Kyle with no Yes or No: P-001 (pr#84) -->
 
 ## Invariants / don't-touch
 - Species code names come only from the release metadata XML, never from a typed-in table.
@@ -64,9 +64,9 @@ base_commit: 55d9f8b
 - Idea tracker (Iggy's, in Muse): BBS-pipeline entry #4, BBS + MAPS entry #17
 
 ## Recent changes
+- 2026-12-25: kyle closed P-001 as already handled or no longer needed, ratified: pr#84
 - 2026-12-12: Duet research backlog report filed as proposals/questions (2 P, 1 Q) — from: claude-duet via iggy
 - 2026-12-08: v3.0.0 published by Kyle.
 - 2026-12-08: PR #77 merged (faster GeoPackage writer).
 - 2026-12-08: PR #78 merged (editor split).
 - 2026-12-08: PR #79 merged (type-checking with ty).
-- 2026-12-09: Pointer fixes (RESUME path, tracker reference, Q-002 notes location).
