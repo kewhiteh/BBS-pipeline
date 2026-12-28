@@ -1,0 +1,45 @@
+# Checks the STATE.md in a pull request that changes it, with .github/state_check.py.
+# pull_request_target runs this file and the script as they are on main, so a pull request cannot
+# change its own check. Its STATE.md is only read as text: never check out or run its code here, and
+# give this job no secrets and no more permissions.
+# The first trigger has no paths: filter on purpose. A required check that a filter skips never ends.
+name: state-check
+
+on:
+  pull_request_target:
+    types: [opened, reopened, synchronize]
+  pull_request: # a change to the check is tried out in its own pull request
+    paths: [.github/workflows/state-check.yml, .github/state_check.py]
+  workflow_dispatch: # by hand: check the STATE.md on main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: state-check-${{ github.event_name }}-${{ github.event.pull_request.number || 'main' }}
+  cancel-in-progress: true
+
+jobs:
+  state-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check
+        env:
+          NUMBER: ${{ github.event.pull_request.number }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+          AUTHOR: ${{ github.event.pull_request.user.login }}
+        run: |
+          args=()
+          if [ -n "$NUMBER" ]; then
+            git fetch -q origin "refs/pull/$NUMBER/head"
+            args=(--base "$BASE" --head "$HEAD")
+          fi
+          # An app's pull request records rulings. It checks nothing against the code.
+          case "$AUTHOR" in *"[bot]") args+=(--rulings-only) ;; esac
+          python3 .github/state_check.py "${args[@]}"
