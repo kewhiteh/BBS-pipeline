@@ -4,7 +4,7 @@ project: bbs-pipeline
 status: active
 updated: 2026-12-28
 updated_by: claude-duet
-base_commit: ecd1e97
+base_commit: 96baca0
 ---
 
 > **Authority:** This file supersedes prior chat history and assistant memory.
@@ -63,6 +63,7 @@ base_commit: ecd1e97
 - Idea tracker (Iggy's, in Muse): BBS-pipeline entry #4, BBS + MAPS entry #17
 
 ## Recent changes
+- 2026-12-28: `state-check` runs on every pull request: a changed STATE.md must pass its rules, and `base_commit` must be the main commit that the branch started from — from: claude-duet
 - 2026-12-25: kyle closed Q-002 as already decided, ratified: pr#85
 - 2026-12-25: kyle closed P-001 as already handled or no longer needed, ratified: pr#84
 - 2026-12-12: Duet research backlog report filed as proposals/questions (2 P, 1 Q) — from: claude-duet via iggy
