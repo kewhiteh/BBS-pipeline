@@ -2,9 +2,9 @@
 schema: cross-model-state/v1
 project: bbs-pipeline
 status: active
-updated: 2026-12-25
+updated: 2026-12-28
 updated_by: claude-duet
-base_commit: 55d9f8b
+base_commit: ecd1e97
 ---
 
 > **Authority:** This file supersedes prior chat history and assistant memory.
@@ -31,18 +31,18 @@ base_commit: 55d9f8b
 - D-007: Chunked whole-country builds per design C1–C5 as recommended (`docs/instructions/CHUNKED_BUILDS_PLAN.md`) — Inspect and Run agree on what fits; results match a single-pass build — 2026-12-08 — by: kyle — ratified: pr#72
 - D-008: Output projection list is EPSG:4326, 4269, 5070, 32119 (NC State Plane), 3857, plus "Other" — v3 config takes EPSG codes only — 2026-11-07 — by: kyle — ratified: pr#17
 - D-009: Branches live in kewhiteh/BBS-pipeline, not a fork; a ruleset on `main` requires a PR with 1 approval — nothing reaches `main` without Kyle's approval — 2026-11-07 — by: kyle — ratified: pr#20
+- D-010: Q-001 ruled: LLM scrub scope is docs + code comments + generated files — by: kyle — ratified: in-session iggy 2026-12-28
+- D-011: Q-003 ruled: every run manifest carries the release citation string next to the DOI — by: kyle — ratified: in-session iggy 2026-12-28
+- D-012: P-002 ratified: README Data source and credit section before public release — by: kyle — ratified: in-session iggy 2026-12-28
+- D-013: P-003 ratified: tests/fixtures/real/ notice (12-route NC subset, not official release, CC0) — by: kyle — ratified: in-session iggy 2026-12-28
 
 ## Rejected
 <!-- None recorded. -->
 
 
 ## Open questions
-- Q-001: What is the scrub's scope — docs only, or code comments and generated files too? — decides: kyle
-- Q-003: Should every run manifest also carry the release citation string next to the DOI? — kyle
 
 ## Proposed (not ratified)
-- P-002: Before public release, add a README "Data source and credit" section: 2026 BBS release citation (doi:10.5066/P144YU3S, year 2026), volunteer acknowledgement, no-endorsement and no-liability disclaimer, and a line that code is MIT while BBS data and fixtures are CC0 — release metadata asks for citation and acknowledgement; repo has none — from: claude-duet 2026-12-12
-- P-003: Add a short notice in tests/fixtures/real/ saying the files are a 12-route NC subset of doi:10.5066/P144YU3S, not the official release, CC0 — fixtures keep official file names — from: claude-duet 2026-12-12
 <!-- Closed by Kyle with no Yes or No: P-001 (pr#84) -->
 
 ## Invariants / don't-touch
